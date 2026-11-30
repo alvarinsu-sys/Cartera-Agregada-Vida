@@ -1,0 +1,13 @@
+﻿id_contrato;id_persona;sexo;fecha_nacimiento;fecha_emision;modalidad;capital;capital_supervivencia;duracion;diferimiento;fraccionamiento_renta;tipo_renta;revalorizacion;tipo_prima;prima;duracion_pagos;fraccionamiento_prima;gastos_gestion;interes_tecnico;tabla;estado
+M01;A;H;2003-12-31;2026-12-31;TEMPORAL;1000000;;42;;;;;UNICA;;;;;3;;
+M02;B;H;2003-12-31;2026-12-31;TEMPORAL;1000000;;42;;;;;UNICA;;;;;3;;
+M03;B;H;2003-12-31;2026-12-31;VIDA_ENTERA_DIFERIDO;500000;;;42;;;;UNICA;;;;;3;;
+M04;C;M;2019-12-31;2026-12-31;DOTAL;200000;;16;;;;;UNICA;;;;;3;;
+M05;D;H;1981-12-31;2026-12-31;MIXTO;500000;;17;;;;;UNICA;;;;;3;;
+M06;E;M;1981-12-31;2026-12-31;VIDA_ENTERA_DIFERIDO;300000;;;12;;;;UNICA;;;;;3;;
+M07;F;H;1981-12-31;2026-12-31;RENTA;12000;;;20;12;PRE;;UNICA;;;;;3;;
+M08;G;M;2001-12-31;2026-12-31;RENTA;6000;;4;3;12;PRE;;UNICA;;;;;3;;
+M09;H;H;1981-06-30;2016-12-31;TEMPORAL;150000;;25;;;;;PERIODICA;;;;30;1;;
+M10;H;H;1981-06-30;2016-12-31;RENTA;9000;;;25;12;;;PERIODICA;;;12;;1;;
+M11;I;M;1952-03-15;2019-03-01;RENTA;18000;;;;12;POS;1;UNICA;;;;20;1;;
+M12;J;H;1979-09-10;2011-01-15;MIXTO;80000;40000;20;;;;;PERIODICA;3900;;;;2,5;;

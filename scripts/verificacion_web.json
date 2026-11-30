@@ -1,0 +1,25 @@
+{
+ "fecha": "29/10/2026",
+ "comparacion": [
+  {"cartera": "01_cartera_mini_12", "magnitud": "E[O] · σ", "web": "1.245.901,84 · 216.026,21", "python": "1.245.901,84 · 216.026,21", "dif": "6,9·10⁻¹⁴"},
+  {"cartera": "01_cartera_mini_12", "magnitud": "12 escenarios (E, σ)", "web": "=", "python": "=", "dif": "6,6·10⁻¹⁵"},
+  {"cartera": "02_cartera_errores", "magnitud": "Recuentos por código", "web": "24 válidos", "python": "24 válidos", "dif": "idénticos"},
+  {"cartera": "02_cartera_errores", "magnitud": "E[O] · σ", "web": "651.312,61 · 939.864,10", "python": "651.312,61 · 939.864,10", "dif": "7,7·10⁻¹⁶"},
+  {"cartera": "03_cartera_pequena", "magnitud": "E[O] · σ", "web": "14.082.162,87 · 892.688,13", "python": "14.082.162,87 · 892.688,13", "dif": "1,1·10⁻¹⁵"},
+  {"cartera": "03_cartera_pequena", "magnitud": "E[B] · E[I]", "web": "20.173.176,69 · 6.117.183,50", "python": "20.173.176,69 · 6.117.183,50", "dif": "0"},
+  {"cartera": "03_cartera_pequena", "magnitud": "Flujos (10 años) · run-off", "web": "=", "python": "=", "dif": "5,4·10⁻¹⁵"},
+  {"cartera": "04_cartera_tres_subcarteras", "magnitud": "E[O] · σ", "web": "6.706.026.952,43 · 81.499.145,95", "python": "6.706.026.952,43 · 81.499.145,95", "dif": "8,6·10⁻¹⁵"},
+  {"cartera": "05_cartera_grande", "magnitud": "Recuentos por código", "web": "4.529 válidos", "python": "4.529 válidos", "dif": "idénticos"},
+  {"cartera": "05_cartera_grande", "magnitud": "E[O] · σ", "web": "312.222.650,92 · 4.211.157,65", "python": "312.222.650,92 · 4.211.157,65", "dif": "2,2·10⁻¹⁵"},
+  {"cartera": "05_cartera_grande", "magnitud": "γ₁ · E[B] · E[I]", "web": "−0,004676 · 396.666.564,19 · 84.971.403,49", "python": "−0,004676 · 396.666.564,19 · 84.971.403,49", "dif": "1,7·10⁻¹⁵ (abs.)"},
+  {"cartera": "05_cartera_grande", "magnitud": "12 escenarios y Σ max(0, ΔE)", "web": "=", "python": "=", "dif": "3,7·10⁻¹⁵"},
+  {"cartera": "05_cartera_grande", "magnitud": "Flujos (10 años) · run-off", "web": "=", "python": "=", "dif": "4,2·10⁻¹⁵"},
+  {"cartera": "05_cartera_grande", "magnitud": "Monte Carlo (20.000 escenarios, semilla 2026)", "web": "media 312.237.520 · σ 4.191.351", "python": "exacto 312.222.651 · 4.211.158", "dif": "z = 0,50 · σ −0,47 %"}
+ ],
+ "notas": [
+  "Diferencias relativas (salvo indicación). Las de 10⁻¹⁴ a 10⁻¹⁶ son redondeo de coma flotante: el orden de las sumas no es idéntico en JavaScript y en Python. En todas las carteras coinciden además los recuentos de la revisión código a código, las primas de equivalencia, la cota de Berry–Esseen y el número efectivo de cabezas.",
+  "Monte Carlo: con 20.000 escenarios la media simulada dista 0,50 errores estándar de la exacta y la desviación típica un 0,47 % (error estándar esperado de la desviación ≈ 1/√(2N) = 0,5 %). VaR 99,5 % simulado 323.187.626 € frente a 323.069.751 € normal.",
+  "Rendimiento en el navegador: la cartera grande (4.606 filas) se revisa y valora en unos 1,6 s y la muy grande (18.132 filas, 16.271 personas) en unos 5,5 s; 20.000 escenarios de Monte Carlo sobre 4.134 personas tardan unos 21 s.",
+  "Comprobaciones internas de la web: R(0) del run-off = E[L] (diferencia 0,0000 €) y Σ vᵗ·FE(τ) = E[L] en la pestaña de flujos."
+ ]
+}

@@ -1,0 +1,1710 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Valoración y análisis del riesgo de una cartera agregada de seguros de vida y rentas (MCAF UC3M).">
+<style>:root{color-scheme:light;box-sizing:border-box}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>Cartera agregada de vida · Actuarial project</title>
+<meta name="author" content="Álvaro Insua Muñoz">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* Familia «Actuarial project» (Seguros de Vida, PER/PASEM, Kaplan-Meier): grafito, acento cian, p en verde azulado, q en rosa,
+   pestañas en píldora y paneles redondeados. Títulos en Sora (más legible que la Syne de los anteriores). */
+:root{
+  color-scheme: dark;
+  --bg:#3a3a40; --surface:#45454c; --surface-2:#505058; --ink:#f4f2f6; --ink-soft:#d4d2db; --muted:#bab6c4;
+  --line:rgba(255,255,255,.14); --line-strong:rgba(255,255,255,.26);
+  --accent:#5fc2e0; --accent-soft:#12333d; --on-accent:#0b2027;
+  --death:#f286ac; --surv:#35d9c4; --annuity:#9fb2ff; --expense:#f0a24e; --premium:#4ad46a; --net:#f4f2f6;
+  --ok:#4ad46a; --warn:#f0a24e; --err:#ef7272; --ok-bg:#15331d; --warn-bg:#3a2a14; --err-bg:#3a1c1c;
+  --c1:#5fc2e0; --c2:#f286ac; --c3:#35d9c4; --c4:#f0a24e; --c5:#b79cff; --c6:#4ad46a; --c7:#aca8b7;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 28px -14px rgba(0,0,0,.55);
+  --font-display:'Sora', 'Manrope', system-ui, sans-serif;
+  --font-body:'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-data:'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --r:12px;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:.9375rem;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:clamp(16px,3vw,32px) 40px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--font-display);font-weight:700;text-wrap:balance;margin:0;letter-spacing:-.005em}
+h1{font-size:clamp(1.7rem,3.4vw,2.35rem)}
+h2{font-size:1.12rem;margin-bottom:.5rem}
+h3{font-size:.98rem;margin:1.1rem 0 .45rem}
+p{margin:.35rem 0 .7rem;max-width:78ch;color:var(--ink-soft)}
+.muted{color:var(--muted)}
+.num,td.n,th.n{font-family:var(--font-data);font-variant-numeric:tabular-nums}
+small{font-size:.82rem}
+code,.mono{font-family:var(--font-data);font-size:.86em}
+a{color:var(--accent)}
+b,strong{color:var(--ink)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between}
+header.top .head-text{display:flex;flex-direction:column;gap:8px;max-width:720px;min-width:0}
+.eyebrow{font-weight:700;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.lead{color:var(--ink-soft);font-size:.95rem;margin:0}
+.sub{color:var(--muted);font-size:.86rem}
+.author{display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--ink-soft)}
+.author .av{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);border:1px solid var(--line-strong);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-data);font-weight:700;font-size:.72rem}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;background:var(--accent-soft);color:var(--accent);border:1px solid var(--line);padding:7px 13px;border-radius:999px;font-size:.76rem;font-weight:700;box-shadow:var(--shadow)}
+.chip.alt{background:var(--surface);color:var(--ink)}
+.bases{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 18px;box-shadow:var(--shadow)}
+.bases label,.ctl label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--muted);font-weight:700;min-width:0;max-width:100%}
+.bases input,.bases select,.ctl input,.ctl select{border:1px solid var(--line-strong);background:var(--bg);border-radius:10px;padding:7px 10px;font-size:.9rem;font-weight:500;color:var(--ink);min-width:0;max-width:100%}
+.bases input[type=number],.ctl input[type=number]{font-family:var(--font-data);width:7em}
+.status{font-size:.82rem;color:var(--muted);margin-left:auto;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.dot.busy{background:var(--warn);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.dot.busy{animation:none}}
+nav.tabs{display:flex;gap:8px;overflow-x:auto;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px;scrollbar-width:thin}
+nav.tabs button{font-family:var(--font-body);font-weight:700;font-size:.84rem;padding:8px 15px;border-radius:999px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink-soft);cursor:pointer;white-space:nowrap}
+nav.tabs button .k{font-family:var(--font-data);font-size:.74rem;margin-right:6px;opacity:.8}
+nav.tabs button[aria-current=page]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+nav.tabs button:hover{border-color:var(--accent)}
+main{padding-top:2px}
+section.view{display:flex;flex-direction:column;gap:18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.6vw,24px);min-width:0;box-shadow:var(--shadow)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;box-shadow:var(--shadow)}
+.kpi .l{font-size:.8rem;color:var(--muted);font-weight:700}
+.kpi .v{font-family:var(--font-data);font-weight:700;font-size:1.12rem;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-wrap:normal}
+.kpi .s{font-size:.76rem;color:var(--muted);font-family:var(--font-data)}
+.kpi.hero{background:var(--accent-soft);border-color:var(--accent)}
+.kpi.hero .v{font-size:1.3rem;color:var(--accent)}
+.kpi.err .v{color:var(--err)} .kpi.warn .v{color:var(--warn)} .kpi.ok .v{color:var(--ok)}
+.tablewrap{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th,td{padding:7px 11px;text-align:left;vertical-align:top}
+th{font-size:.74rem;color:var(--ink-soft);font-weight:700;background:var(--surface-2);position:sticky;top:0}
+tbody tr:nth-child(even){background:rgba(255,255,255,.035)}
+td.n,th.n{text-align:right;white-space:nowrap}
+tbody tr:hover{background:rgba(95,194,224,.08)}
+th.sort{cursor:pointer;user-select:none}
+th.sort:hover{color:var(--accent)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:700;white-space:nowrap}
+.pill.err{background:var(--err-bg);color:var(--err)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.nv{background:var(--surface-2);color:var(--muted)}
+.btn{font-family:var(--font-body);background:var(--accent);color:var(--on-accent);border:1px solid var(--accent);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.btn.sec{background:var(--bg);color:var(--ink);border-color:var(--line-strong)}
+.btn.sec:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end}
+.drop{border:1.5px dashed var(--line-strong);border-radius:14px;padding:18px;text-align:center;background:var(--bg)}
+.drop input{max-width:100%}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.formula{font-family:var(--font-data);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.86rem;overflow-x:auto;white-space:nowrap}
+.note{font-size:.84rem;color:var(--ink-soft);background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin:.6rem 0 0;max-width:none}
+.sema{display:flex;align-items:center;gap:10px;color:var(--ink-soft)}
+.sema .badge{font-weight:700;padding:3px 10px;border-radius:8px;white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:var(--ok)} .badge.warn{background:var(--warn-bg);color:var(--warn)} .badge.err{background:var(--err-bg);color:var(--err)}
+svg.chart{width:100%;height:auto;display:block}
+svg.chart text{fill:var(--muted);font-family:var(--font-data);font-size:10.5px}
+svg.chart .ax{stroke:var(--line)} svg.chart .grid{stroke:var(--line);stroke-dasharray:2 3}
+svg.chart .t-ink{fill:var(--ink)}
+.f-death{fill:var(--death)} .f-surv{fill:var(--surv)} .f-annuity{fill:var(--annuity)} .f-expense{fill:var(--expense)} .f-premium{fill:var(--premium)}
+.s-acc{stroke:var(--accent)} .f-acc{fill:var(--accent)} .f-accsoft{fill:var(--accent);fill-opacity:.18}
+.s-net{stroke:var(--net)} .s-death{stroke:var(--death)} .s-surv{stroke:var(--surv)} .s-warn{stroke:var(--warn)} .s-err{stroke:var(--err)}
+.f-c1{fill:var(--c1)} .f-c2{fill:var(--c2)} .f-c3{fill:var(--c3)} .f-c4{fill:var(--c4)} .f-c5{fill:var(--c5)} .f-c6{fill:var(--c6)} .f-c7{fill:var(--c7)}
+.bg-c1{background:var(--c1)} .bg-c2{background:var(--c2)} .bg-c3{background:var(--c3)} .bg-c4{background:var(--c4)} .bg-c5{background:var(--c5)} .bg-c6{background:var(--c6)} .bg-c7{background:var(--c7)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:.85rem;margin-top:10px;color:var(--ink-soft)}
+dialog{border:1px solid var(--line-strong);border-radius:18px;background:var(--surface);color:var(--ink);padding:0;width:min(1000px,calc(100vw - 24px));max-height:calc(100vh - 40px);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(10,10,14,.6)}
+footer{font-size:.8rem;color:var(--muted);text-align:center;padding-block:14px 4px;display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);margin-top:8px}
+.dlg-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:2}
+.dlg-body{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:4px 16px;font-size:.86rem}
+.kv div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted var(--line);padding:3px 0;color:var(--ink-soft)}
+.kv span:last-child{font-family:var(--font-data);text-align:right;color:var(--ink)}
+.scroll{max-height:320px;overflow:auto}
+.progress{height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
+.progress div{height:100%;background:var(--accent);width:0}
+.hide{display:none}
+.bar100{display:flex;height:22px;border-radius:8px;overflow:hidden;background:var(--bg)}
+.bar100 div{height:100%}
+.nw{white-space:nowrap}
+p .mono{overflow-wrap:anywhere}
+.author{flex-wrap:wrap}
+@media (max-width:860px){.author .sub{flex-basis:100%}}
+.rowlabel{font-size:.78rem;color:var(--muted);margin:8px 0 3px;font-weight:700}
+
+/* ---- Maquetación en tres columnas: navegación y bases | contenido | ficha de la cartera ---- */
+.wrap{max-width:1380px}
+.layout{display:grid;grid-template-columns:232px minmax(0,1fr);gap:20px;align-items:start}
+.side{position:sticky;top:max(12px,env(safe-area-inset-top,0px));max-height:calc(100vh - 24px);overflow:auto;display:flex;flex-direction:column;gap:12px;min-width:0;scrollbar-width:thin}
+nav.tabs{position:static;flex-direction:column;gap:4px;overflow:visible;padding:0;background:none}
+nav.tabs button{text-align:left;border-radius:10px;padding:8px 12px;border-color:transparent;background:none;display:flex;align-items:center;gap:2px}
+nav.tabs button:hover{background:var(--surface);border-color:var(--line)}
+nav.tabs button .k{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;background:var(--surface-2);color:var(--ink-soft);font-weight:700;margin-right:8px;opacity:1;flex:none}
+nav.tabs button .k.v{background:none;border:1px dashed var(--line-strong)}
+nav.tabs button[aria-current=page] .k{background:var(--on-accent);color:var(--accent)}
+nav.tabs .sep{font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:10px 4px 2px}
+details.bases{padding:0;display:block}
+details.bases > summary{padding:12px 14px;font-family:var(--font-display);font-weight:700;font-size:.92rem;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+details.bases > summary::after,details.more > summary::after{content:"+";font-family:var(--font-data);color:var(--accent)}
+details.bases[open] > summary::after,details.more[open] > summary::after{content:"−"}
+details.bases > summary::-webkit-details-marker,details.more > summary::-webkit-details-marker{display:none}
+.bases-body{display:flex;flex-direction:column;gap:10px;padding:0 14px 14px}
+.bases-body input,.bases-body select{width:100%}
+.status{margin:0;padding:0 4px;align-items:flex-start}
+.status .dot{margin-top:6px;flex:none}
+/* ficha de la derecha */
+.ficha-sec{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow)}
+.ficha-sec h3{margin:0 0 2px;font-size:.84rem;color:var(--ink-soft)}
+.fr{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--muted)}
+.fr b{font-family:var(--font-data);color:var(--ink);font-weight:600;text-align:right}
+.fr b.big{font-size:1.02rem;color:var(--accent)}
+.ficha-sec svg{width:100%;height:auto;display:block}
+/* contenido secundario plegable */
+details.more{border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.08);margin-top:12px}
+details.more > summary{cursor:pointer;list-style:none;padding:9px 14px;font-weight:700;font-size:.84rem;color:var(--ink-soft);display:flex;justify-content:space-between;gap:10px}
+details.more > summary:hover{color:var(--ink)}
+details.more > summary small{font-weight:500;color:var(--muted);margin-left:8px}
+details.more > .in{padding:0 14px 14px}
+details.more > .in > .note:first-child,details.more > .in > p:first-child{margin-top:0}
+/* ayudas breves («?») y glosario */
+.ayuda{position:relative;display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);font-family:var(--font-data);font-size:.7rem;font-weight:700;cursor:help;vertical-align:2px;margin-left:4px;flex:none;text-transform:none;letter-spacing:0;line-height:1}
+.ayuda .tipbox{display:none;position:absolute;z-index:30;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(300px,78vw);background:var(--bg);color:var(--ink-soft);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;font-family:var(--font-body);font-size:.8rem;font-weight:500;line-height:1.45;text-align:left;white-space:normal;box-shadow:var(--shadow);cursor:default}
+.ayuda .tipbox b{color:var(--ink)} .ayuda .tipbox a{display:block;margin-top:6px;font-weight:700}
+.ayuda:hover .tipbox,.ayuda:focus .tipbox,.ayuda:focus-within .tipbox{display:block}
+.side .ayuda .tipbox{left:0;transform:none}
+.kpi .ayuda .tipbox{left:auto;right:-8px;transform:none}
+.conc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.conc{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;scroll-margin:80px}
+.conc .term{font-weight:800;font-size:.92rem;color:var(--ink);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.conc .where{font-family:var(--font-data);font-size:.7rem;font-weight:500;color:var(--accent)}
+.conc p{margin:0;font-size:.85rem}
+.conc .br{color:var(--ink);font-weight:600}
+.conc.flash{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:1380px){.layout{grid-template-columns:220px minmax(0,1fr)}}
+@media (max-width:980px){.split{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;max-height:none;overflow:visible}
+  .side-l{grid-row:1} main{grid-column:1;grid-row:2}
+  nav.tabs{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  nav.tabs .sep{display:none}
+  nav.tabs button{white-space:nowrap;border-color:var(--line-strong)}}
+
+/* ---- Menos recuadros: lo muy relevante en su propio recuadro; lo de relevancia similar, agrupado */
+.kpis-3{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2fr)}
+.kpi.grupo .kv{margin-top:4px;font-size:.84rem}
+.kpi.grupo .kv div{padding:4px 0}
+@media (max-width:1100px){.kpis-3{grid-template-columns:repeat(2,minmax(0,1fr))} .kpis-3 .grupo{grid-column:1/-1}}
+@media (max-width:560px){.kpis-3{grid-template-columns:minmax(0,1fr)}}
+.ficha-sec h3.sub-h{margin-top:8px;padding-top:9px;border-top:1px solid var(--line)}
+details.more{border:0;border-top:1px solid var(--line);border-radius:0;background:none;margin-top:12px}
+details.more > summary{padding:10px 2px}
+details.more > .in{padding:0 2px 12px}
+.conc-grid{gap:0 22px}
+.conc{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 2px}
+.conc.flash{border-radius:10px;padding:12px}
+/* ---- Accesibilidad */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 8px);z-index:50;background:var(--accent);color:var(--on-accent);font-weight:700;padding:10px 16px;border-radius:10px;text-decoration:none;transform:translateY(-300%)}
+.skip:focus{transform:none}
+main:focus{outline:none}
+th.sort{padding:0}
+.th-btn{all:unset;box-sizing:border-box;display:block;width:100%;padding:7px 11px;cursor:pointer;text-align:inherit;white-space:nowrap}
+.th-btn:hover{color:var(--accent)}
+.th-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tam{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.78rem;color:var(--muted);font-weight:700;padding-top:10px;border-top:1px solid var(--line)}
+.tam .seg{display:flex;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;flex:none}
+.tam button{border:0;background:var(--bg);padding:3px 0;min-width:2.1rem;min-height:30px;cursor:pointer;font-weight:700;color:var(--ink-soft);line-height:1}
+.tam button + button{border-left:1px solid var(--line-strong)}
+.tam button:nth-child(1){font-size:.78rem} .tam button:nth-child(2){font-size:.92rem} .tam button:nth-child(3){font-size:1.08rem}
+.tam button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.tam button:focus-visible{outline-offset:-3px}
+/* ---- Safari iOS: altura real de la pantalla, sin zoom al tocar un campo y ayudas con un toque */
+@supports (height:100dvh){dialog{max-height:calc(100dvh - 40px)} .side{max-height:calc(100dvh - 24px)}}
+@media (hover:none) and (pointer:coarse){.bases input,.bases select,.ctl input,.ctl select{font-size:16px}}
+.ayuda.abierta .tipbox{display:block}
+/* ---- Gráficos interactivos: guía vertical, punto y etiqueta con el valor exacto */
+svg.chart[data-hover]{touch-action:pan-y;cursor:crosshair}
+svg.chart .hov{pointer-events:none}
+svg.chart .hov-b{fill:var(--ink);fill-opacity:.07}
+svg.chart .hov-l{stroke:var(--ink-soft);stroke-width:1;stroke-dasharray:3 3}
+svg.chart .hov-c{fill:var(--bg);stroke:var(--accent);stroke-width:2.2}
+.chart-tip{position:fixed;z-index:60;pointer-events:none;background:var(--bg);border:1px solid var(--accent);border-radius:10px;padding:8px 11px;font-family:var(--font-data);font-size:.78rem;line-height:1.5;color:var(--ink-soft);box-shadow:var(--shadow);max-width:min(360px,88vw);font-variant-numeric:tabular-nums}
+.chart-tip b{display:block;font-family:var(--font-body);font-weight:700;color:var(--ink);margin-bottom:3px}
+.chart-tip div{display:flex;justify-content:space-between;gap:16px}
+.chart-tip div span:first-child{font-family:var(--font-body)}
+.chart-tip div span:last-child{color:var(--ink);white-space:nowrap;text-align:right}
+/* ---- Cifra principal del Resumen: E[O] en grande con una frase que la interpreta */
+.cifra{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,290px);gap:14px 32px;align-items:center;padding:clamp(18px,3vw,30px);border-radius:22px;
+  border:1px solid rgba(95,194,224,.30);
+  background:radial-gradient(90% 130% at 0% 0%,rgba(95,194,224,.26),rgba(95,194,224,.07) 48%,transparent 78%),
+             radial-gradient(60% 120% at 100% 100%,rgba(242,134,172,.12),transparent 70%),var(--surface);
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.09)}
+.cifra-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cifra-campana{margin:0;min-width:0}
+.cifra-campana svg{width:100%;height:auto;display:block}
+.cifra-campana figcaption{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.76rem;color:var(--muted);margin-top:6px}
+.cifra-campana figcaption i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px;background:var(--accent)}
+.cifra-campana figcaption i.cola{height:10px;vertical-align:-1px;background:var(--death);opacity:.6}
+@media (max-width:760px){.cifra{grid-template-columns:minmax(0,1fr)} .cifra-campana{max-width:340px}}
+.cifra-l{font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;flex-wrap:wrap}
+.cifra-v{font-family:var(--font-display);font-weight:700;font-size:clamp(2.3rem,5.6vw,3.9rem);line-height:1.08;letter-spacing:-.025em;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 42px rgba(95,194,224,.25)}
+.cifra-frase{font-size:1rem;max-width:66ch;margin:.5rem 0 0;color:var(--ink-soft)}
+@media (max-width:420px){.cifra-v{font-size:2rem}}
+/* ---- Sello de verificación */
+.chip.verif{background:var(--ok-bg);color:var(--ok);border-color:rgba(74,212,106,.35);font-family:var(--font-body);cursor:pointer}
+.chip.verif:hover{border-color:var(--ok)}
+/* ---- Avisos breves */
+.avisos{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 16px calc(18px + env(safe-area-inset-bottom,0px));pointer-events:none}
+.aviso{display:flex;align-items:center;gap:10px;max-width:min(480px,100%);background:rgba(34,34,40,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line-strong);color:var(--ink);border-radius:999px;padding:8px 16px 8px 9px;font-size:.86rem;font-weight:600;box-shadow:var(--shadow);animation:avisoEntra .3s cubic-bezier(.2,.8,.2,1)}
+.aviso .ic{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;background:var(--ok-bg);color:var(--ok);flex:none}
+.aviso.err .ic{background:var(--err-bg);color:var(--err)}
+.aviso.sale{opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
+@keyframes avisoEntra{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.aviso{animation:none}.aviso.sale{transition:none}}
+/* ---- Esqueletos de carga */
+.sk{display:block;height:12px;border-radius:6px;margin:7px 0;background:linear-gradient(90deg,var(--surface-2) 0%,rgba(255,255,255,.13) 50%,var(--surface-2) 100%);background-size:200% 100%;animation:sk 1.3s ease-in-out infinite}
+.sk-h26{height:26px} .sk-h18{height:18px}
+.sk-w40{width:40%} .sk-w50{width:50%} .sk-w60{width:60%} .sk-w70{width:70%} .sk-w80{width:80%} .sk-w90{width:90%} .sk-w100{width:100%}
+.sk-chart{height:190px;border-radius:12px;margin-top:14px}
+.sk-mini{height:56px;border-radius:10px}
+.sk-msg{margin:0;font-size:.86rem;color:var(--muted);font-family:var(--font-data)}
+@keyframes sk{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion: reduce){.sk{animation:none}}
+/* ---- Profundidad sutil: luz cian en la cabecera y en las cifras principales */
+header.top{position:relative;isolation:isolate}
+header.top::before{content:"";position:absolute;inset:-14px 0 -6px 0;z-index:-1;pointer-events:none;border-radius:24px;
+  background:radial-gradient(55% 140% at 0% 0%,rgba(95,194,224,.11),transparent 62%),radial-gradient(38% 110% at 100% 0%,rgba(242,134,172,.06),transparent 62%)}
+.kpi.hero{background:linear-gradient(150deg,rgba(95,194,224,.24) 0%,var(--accent-soft) 58%);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.08)}
+.ficha-sec:first-child{background:linear-gradient(180deg,rgba(95,194,224,.09) 0%,var(--surface) 46%)}
+.panel,.kpi,.ficha-sec{box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.045)}
+.kpi.hero{box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.09)}
+</style>
+</head>
+<body>
+<a class="skip" id="skip" href="#main">Saltar al contenido</a>
+<div class="avisos" id="avisos" aria-hidden="true"></div>
+<div class="wrap">
+<header class="top">
+  <div class="head-text">
+    <div class="eyebrow">Actuarial project · Seguros de Vida</div>
+    <h1>Cartera agregada de vida</h1>
+    <p class="lead">Suma las subcarteras de cada modalidad (temporales, vida entera, mixtos, dotales, diferidos y rentas) en una sola obligación O = Σ yLⁱx y estudia su distribución, su riesgo y su evolución.</p>
+    <div class="author"><span class="av" aria-hidden="true">AI</span><span>Autor · <strong style="white-space:nowrap">Álvaro Insua Muñoz</strong></span><span class="sub" id="subtitulo">· Sin cartera</span></div>
+  </div>
+  <div class="badges"><span class="chip">PER2020 · PASEM2020 · PE-80</span><span class="chip alt">yLⁱx = yBx + yGⁱx − yIⁱx</span>
+   <button type="button" class="chip verif" id="verif"><span aria-hidden="true">✓</span> Verificado frente al motor en Python</button></div>
+</header>
+
+<div class="layout">
+ <aside class="side side-l" aria-label="Navegación y bases">
+  <nav class="tabs" id="tabs" aria-label="Apartados"></nav>
+  <details class="bases" id="bases-box" open>
+   <summary>Bases de la valoración</summary>
+   <div class="bases-body" role="group" aria-label="Bases de la valoración">
+    <label><span>Fecha de valoración<span data-ayuda="edades"></span></span><input type="date" id="p-fval" value="2026-12-31"></label>
+    <label>Interés global (%)<input type="number" id="p-ig" value="3" step="0.1" min="-2" max="15"></label>
+    <label><span>Base biométrica<span data-ayuda="tablas"></span></span><select id="p-base"></select></label>
+    <label><span>Variable<span data-ayuda="variable"></span></span><select id="p-var"><option value="L">Obligación neta L = B + G − I</option><option value="B">Prestaciones brutas B</option></select></label>
+    <label><span>Confianza<span data-ayuda="var"></span></span><select id="p-alfa"><option value="0.9">90 %</option><option value="0.95">95 %</option><option value="0.99">99 %</option><option value="0.995" selected>99,5 %</option><option value="0.999">99,9 %</option></select></label>
+    <div class="tam" role="group" aria-label="Tamaño del texto"><span aria-hidden="true">Tamaño del texto</span><div class="seg"><button type="button" data-tam="0" aria-label="Texto normal">A</button><button type="button" data-tam="1" aria-label="Texto grande">A</button><button type="button" data-tam="2" aria-label="Texto muy grande">A</button></div></div>
+   </div>
+  </details>
+  <div class="status" role="status" aria-live="polite"><span class="dot" id="dot" aria-hidden="true"></span><span id="estado">Listo</span></div>
+ </aside>
+ <main id="main" tabindex="-1"></main>
+</div>
+<footer>
+  <span>Autor: Álvaro Insua Muñoz · Máster en Ciencias Actuariales y Financieras (UC3M) · Seguros de Vida, curso 2026/27</span>
+  <span>Bases: dosier técnico y Resolución DGSFP de 17/12/2020 (BOE-A-2020-17154). Herramienta de estudio; no sustituye las bases técnicas de una entidad aseguradora.</span>
+</footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-title"><div class="dlg-head"><div id="dlg-title"></div><button class="btn sec" id="dlg-close">Cerrar</button></div><div class="dlg-body" id="dlg-body"></div></dialog>
+
+<script>
+"use strict";
+/* ============================================================== DATOS EMBEBIDOS */
+const TB = /*__TABLAS__*/null;
+const TINFO = /*__INFO__*/null;          // código → [nombre, familia, orden]
+const DICC = /*__DICC__*/null;           // [campo, exigencia, contenido, regla]
+const REGLAS = /*__REGLAS__*/null;       // [código, nivel, descripción, efecto]
+const MINI_CSV = /*__MINI__*/null;
+const VERIF = /*__VERIF__*/null;       // comparación web ↔ Python (scripts/verificacion_web.json)
+const CONCEPTOS = /*__CONC__*/null;      // [{id, grupo, nombre, apartado, breve, media}] (scripts/conceptos.py)
+const MUESTRAS = [
+  ["01_cartera_mini_12.csv","Mini · 12 contratos (ejercicios resueltos)"],
+  ["02_cartera_errores.csv","Errores · 43 filas (prueba de la revisión)"],
+  ["03_cartera_pequena.csv","Pequeña · 269 contratos"],
+  ["04_cartera_tres_subcarteras.csv","Tres subcarteras · 1.510 contratos"],
+  ["05_cartera_grande.csv","Grande · 4.606 contratos"],
+  ["06_cartera_muy_grande.csv","Muy grande · 18.132 contratos"]];
+
+/* ============================================================== MOTOR (= scripts/motor.py) */
+const INF = 1e6;
+const MODS = {TEMPORAL:"Temporal de fallecimiento",VIDA_ENTERA:"Vida entera",DOTAL:"Capital diferido (dotal puro)",MIXTO:"Mixto",
+  DIFERIDO_TEMPORAL:"Temporal diferido",VIDA_ENTERA_DIFERIDO:"Vida entera diferido",RENTA:"Renta actuarial"};
+const RIESGO = new Set(["TEMPORAL","VIDA_ENTERA","MIXTO","DIFERIDO_TEMPORAL","VIDA_ENTERA_DIFERIDO"]);
+const FRACC = new Set([1,2,3,4,6,12]);
+const A_1ER = {PER2020_Ind_2o:"PER2020_Ind_1er",PER2020_Col_2o:"PER2020_Col_1er",PASEM2020_General_2o:"PASEM2020_NoRel_1er",PASEM2020_Decesos_2o:"PASEM2020_Decesos_1er"};
+const A_2O = {PER2020_Ind_1er:"PER2020_Ind_2o",PER2020_Col_1er:"PER2020_Col_2o",PASEM2020_Rel_1er:"PASEM2020_General_2o",PASEM2020_NoRel_1er:"PASEM2020_General_2o",PASEM2020_Decesos_1er:"PASEM2020_Decesos_2o"};
+const ESTADOS = new Set(["VIGENTE","FALLECIDO","RESCATADO","VENCIDO","ANULADO","REDUCIDO"]);
+const SEXOS = {H:"H",HOMBRE:"H",V:"H",VARON:"H","VARÓN":"H",M:"M",MUJER:"M",F:"M"};
+
+const omega = code => code === "PE80" ? 100 : 120;
+function qBase(code, sexo, edad, anioNac){
+  if (edad >= omega(code)) return 1;
+  const tb = TB[code][sexo];
+  if (code === "PE80") return tb.q[Math.max(edad,1)];
+  const qb = tb.q[edad] / 1000;
+  if (tb.l) return qb * Math.exp(-tb.l[edad] * (anioNac + edad - 2012));
+  return qb;
+}
+function qvec(code, sexo, edad0, anioNac, esc){
+  const w = omega(code), out = [];
+  const qm = esc.qmult ?? 1, qa = esc.qadd1 || 0;
+  for (let x = edad0, k = 0; x <= w; x++, k++){
+    let q = qBase(code, sexo, x, anioNac) * qm;
+    if (k === 0) q += qa;
+    out.push(Math.min(1, Math.max(0, q)));
+  }
+  if (out.length) out[out.length-1] = 1; else out.push(1);   // edad por encima de ω: fallece en el año
+  return out;
+}
+class Ley {
+  constructor(qv, g){
+    this.qv = qv; this.g = g; const n = qv.length, J = n*g;
+    this.P = new Float64Array(J); this.kp = new Float64Array(n+1); this.Fann = new Float64Array(n);
+    let kp = 1, fa = 0;
+    for (let k = 0; k < n; k++){
+      this.kp[k] = kp; const v = kp*qv[k]/g;
+      for (let r = 0; r < g; r++) this.P[k*g+r] = v;
+      fa += kp*qv[k]; this.Fann[k] = fa; kp *= (1-qv[k]);
+    }
+    this.kp[n] = kp; this.Fann[n-1] = 1;
+    this.F = new Float64Array(J); let s = 0;
+    for (let j = 0; j < J; j++){ s += this.P[j]; this.F[j] = s; }
+    this.F[J-1] = 1;
+  }
+  vivo(s){ const g = this.g, k = Math.floor(s/g), r = s - k*g; if (k >= this.qv.length) return 0; return this.kp[k]*(1 - r/g*this.qv[k]); }
+}
+function sucesos(c, Pan, y, horiz){
+  const y12 = y*12, fin = y + horiz, out = [], mod = c.mod; let a = 0, b = 0;
+  if (mod === "TEMPORAL" || mod === "MIXTO"){ a = 0; b = c.n; }
+  else if (mod === "VIDA_ENTERA"){ a = 0; b = INF; }
+  else if (mod === "DIFERIDO_TEMPORAL"){ a = c.m; b = c.m + c.n; }
+  else if (mod === "VIDA_ENTERA_DIFERIDO"){ a = c.m; b = INF; }
+  if (mod === "DOTAL") out.push([c.n*12, c.C, "S"]);
+  if (mod === "MIXTO" && c.Csup) out.push([c.n*12, c.Csup, "S"]);
+  if (mod === "RENTA"){
+    const mr = c.mr, d = c.m, paso = 12/mr, ultimo = c.n ? d + c.n : fin;
+    for (let h = 0; ; h++){
+      const t12 = d*12 + h*paso + (c.tr === "POS" ? paso : 0);
+      if (t12 > ultimo*12 || (c.tr === "PRE" && t12 >= ultimo*12) || t12 >= fin*12) break;
+      out.push([t12, c.C/mr*Math.pow(1+c.rev, Math.floor(h/mr)), "R"]);
+    }
+  }
+  if (c.tp === "PERIODICA" && Pan){
+    const paso = 12/c.mp, lim = Math.min(c.npag, fin)*12;
+    for (let t12 = 0; t12 < lim; t12 += paso) out.push([t12, -Pan/c.mp, "P"]);
+  }
+  if (c.G){ const lim = Math.min(c.D, fin); for (let t = 0; t < lim; t++) out.push([t*12, c.G, "G"]); }
+  return {sus: out.filter(e => e[0] >= y12).map(e => [e[0]-y12, e[1], e[2]]), a, b};
+}
+const rejilla = c => ((c.mod === "RENTA" && c.mr > 1) || (c.tp === "PERIODICA" && c.mp > 1)) ? 12 : 1;
+function vectores(c, Pan, y, qv, g, i, ginf){
+  const nanos = qv.length;
+  let {sus, a, b} = sucesos(c, Pan, y, nanos);
+  if (ginf) sus = sus.map(([t,v,k]) => [t, k === "G" ? v*Math.pow(1+ginf, t/12) : v, k]);
+  const v = 1/(1+i), J = nanos*g, paso = 12/g;
+  const SAL = new Float64Array(J+1), SAB = new Float64Array(J+1);
+  for (const [t12, imp, tipo] of sus){
+    const s = t12/paso; if (s >= J) continue;
+    const pv = imp*Math.pow(v, t12/12);
+    SAL[s] += pv; if (tipo === "S" || tipo === "R") SAB[s] += pv;
+  }
+  const DB = new Float64Array(nanos);
+  for (let k = 0; k < nanos; k++){ const t = y + k; if (a <= t && t < b) DB[k] = c.C*Math.pow(v, k+1); }
+  const L = new Float64Array(J), B = new Float64Array(J); let aL = 0, aB = 0;
+  for (let j = 0; j < J; j++){ aL += SAL[j]; aB += SAB[j]; const d = DB[Math.floor(j/g)]; L[j] = aL + d; B[j] = aB + d; }
+  return {L, B, sus, a, b, DB};
+}
+function esperanzas(c, sus, DB, ley, i){
+  const paso = 12/ley.g, v = 1/(1+i); let EB = 0, EG = 0, EI = 0; const fl = [];
+  for (const [t12, imp, tipo] of sus){
+    const pv = ley.vivo(t12/paso); if (pv === 0) continue;
+    const e = imp*pv; fl.push([t12, e, tipo]); const d = e*Math.pow(v, t12/12);
+    if (tipo === "S" || tipo === "R") EB += d; else if (tipo === "G") EG += d; else EI += -d;
+  }
+  for (let k = 0; k < DB.length; k++) if (DB[k]){ const pk = ley.kp[k]*ley.qv[k]; EB += DB[k]*pk; fl.push([(k+1)*12, c.C*pk, "F"]); }
+  return {EB, EG, EI, fl};
+}
+function momentos(P, X){
+  let E1=0,E2=0,E3=0,E4=0;
+  for (let j = 0; j < X.length; j++){ const p = P[j], x = X[j], x2 = x*x; E1 += p*x; E2 += p*x2; E3 += p*x2*x; E4 += p*x2*x2; }
+  const v = Math.max(0, E2 - E1*E1), m3 = E3 - 3*E1*E2 + 2*E1**3, m4 = E4 - 4*E1*E3 + 6*E1*E1*E2 - 3*E1**4;
+  return {E:E1, var:v, sd:Math.sqrt(v), m3, m4, g1: v > 0 ? m3/v**1.5 : 0, g2: v > 0 ? m4/(v*v) : 0};
+}
+function tablaEf(c, base){
+  if (base === "contrato") return c.tabla;
+  if (base === "1er") return A_1ER[c.tabla] || c.tabla;
+  if (base === "2o") return A_2O[c.tabla] || c.tabla;
+  return base;
+}
+function primaEquivalencia(c, tabla, i){
+  const qv = qvec(tabla, c.sexo, c.x, c.anio, {});
+  const g = rejilla(c), ley = new Ley(qv, g), c1 = Object.assign({}, c, {tp:"PERIODICA"});
+  const V = vectores(c1, 1, 0, qv, g, i, 0); const e = esperanzas(c1, V.sus, V.DB, ley, i);
+  return e.EI > 0 ? (e.EB + e.EG)/e.EI : 0;
+}
+const NT = 12*122 + 12;   // longitud de los vectores de flujos (en doceavos)
+const TIPOS = ["F","S","R","G","P"];
+
+/* Valoración de la cartera. opts: {base, esc:{qmult,qadd1,ginf}, di, gm, primas, keep} */
+async function valorar(cs, opts){   // asíncrona: cede el control cada ~120 ms para que la página no se congele
+  const base = opts.base || "contrato", esc = opts.esc || {}, di = opts.di || 0, gm = opts.gm ?? 1, keep = !!opts.keep;
+  const nC = cs.length;
+  let primas = opts.primas;
+  if (!primas){
+    primas = new Float64Array(nC);
+    for (const c of cs) primas[c.idx] = c.tp === "PERIODICA" ? (c.P == null ? primaEquivalencia(c, tablaEf(c, base), c.i) : c.P) : 0;
+  }
+  const R = {EB:new Float64Array(nC),EG:new Float64Array(nC),EI:new Float64Array(nC),EL:new Float64Array(nC),sdL:new Float64Array(nC),
+    g1L:new Float64Array(nC),EBm:new Float64Array(nC),sdB:new Float64Array(nC),cov:new Float64Array(nC),covB:new Float64Array(nC),tabla:new Array(nC)};
+  const tot = {E:0,var:0,k3:0,k4:0,rho3:0,sv2:0,mv:0,EBv:0,varB:0,k3B:0,k4B:0,rho3B:0,sv2B:0,mvB:0,EB:0,EG:0,EI:0,EL:0,personas:0};
+  const mods = {};
+  const flujos = new Map();
+  const vigor = new Float64Array(122);
+  const personasV = keep ? [] : null;
+  const porP = new Map();
+  for (const c of cs){ if (!porP.has(c.pid)) porP.set(c.pid, []); porP.get(c.pid).push(c); }
+  let tCeder = performance.now(), nP = 0;
+  for (const [pid, lista] of porP){
+    if (performance.now() - tCeder > 120){ if (opts.progreso) opts.progreso(nP/porP.size); await sleep(); tCeder = performance.now(); }
+    nP++;
+    let g = 1; for (const c of lista) g = Math.max(g, rejilla(c));
+    const leyes = new Map(), vec = [];
+    for (const c of lista){
+      const tb = tablaEf(c, base), i = c.i + di;
+      const cc = gm === 1 ? c : Object.assign({}, c, {G: c.G*gm});
+      if (!leyes.has(tb)) leyes.set(tb, new Ley(qvec(tb, c.sexo, c.xv, c.anio, esc), g));
+      const ley = leyes.get(tb);
+      const V = vectores(cc, primas[c.idx], c.y, ley.qv, g, i, esc.ginf || 0);
+      const e = esperanzas(cc, V.sus, V.DB, ley, i);
+      const mL = momentos(ley.P, V.L), mB = momentos(ley.P, V.B);
+      const k = c.idx;
+      R.EB[k]=e.EB; R.EG[k]=e.EG; R.EI[k]=e.EI; R.EL[k]=mL.E; R.sdL[k]=mL.sd; R.g1L[k]=mL.g1; R.EBm[k]=mB.E; R.sdB[k]=mB.sd; R.tabla[k]=tb;
+      const key = (Math.round(i*1e8)/1e8).toFixed(8);
+      if (!flujos.has(key)){ const o = {i: Number(key)}; for (const t of TIPOS) o[t] = new Float64Array(NT); flujos.set(key, o); }
+      const fo = flujos.get(key);
+      for (const [t12, ev, tipo] of e.fl) fo[tipo][t12] += ev;
+      const rest = Math.min(c.D - c.y, ley.qv.length);
+      for (let t = 0; t < rest && t < 122; t++) vigor[t] += ley.vivo(t*g);
+      vec.push({c, tb, L:V.L, B:V.B});
+    }
+    // Distribución conjunta de la persona: una única U para todas sus tablas
+    const tbs = [...leyes.keys()];
+    let E=0,E2=0,E3=0,E4=0,EBp=0,EB2=0,EB3=0,EB4=0;
+    const covAcc = new Float64Array(vec.length), covBAcc = new Float64Array(vec.length);
+    const msL = {}, msB = {};
+    const pares = [], paresB = [];
+    const acum = (p, idxs) => {
+      let S = 0, SB = 0;
+      for (let q = 0; q < vec.length; q++){ const j = idxs[q]; S += vec[q].L[j]; SB += vec[q].B[j]; }
+      E += p*S; E2 += p*S*S; E3 += p*S*S*S; E4 += p*S*S*S*S;
+      EBp += p*SB; EB2 += p*SB*SB; EB3 += p*SB*SB*SB; EB4 += p*SB*SB*SB*SB;
+      pares.push(p, S); paresB.push(p, SB);
+      const pmL = {}, pmB = {};
+      for (let q = 0; q < vec.length; q++){
+        const j = idxs[q], l = vec[q].L[j], bb = vec[q].B[j], mo = vec[q].c.mod;
+        covAcc[q] += p*l*S; covBAcc[q] += p*bb*SB;
+        pmL[mo] = (pmL[mo] || 0) + l; pmB[mo] = (pmB[mo] || 0) + bb;
+      }
+      for (const mo in pmL){ (msL[mo] ||= [0,0]); msL[mo][0] += p*pmL[mo]; msL[mo][1] += p*pmL[mo]**2;
+        (msB[mo] ||= [0,0]); msB[mo][0] += p*pmB[mo]; msB[mo][1] += p*pmB[mo]**2; }
+    };
+    if (tbs.length === 1){
+      const ley = leyes.get(tbs[0]), idxs = new Int32Array(vec.length);
+      for (let j = 0; j < ley.P.length; j++){ if (ley.P[j] <= 0) continue; idxs.fill(j); acum(ley.P[j], idxs); }
+    } else {
+      const todos = []; for (const tb of tbs) for (const f of leyes.get(tb).F) todos.push(f);
+      todos.sort((x,y) => x - y);
+      const ptr = {}; for (const tb of tbs) ptr[tb] = 0;
+      const idxs = new Int32Array(vec.length); let u0 = 0, prev = -1;
+      for (const u1 of todos){
+        if (u1 === prev) continue; prev = u1;
+        const p = u1 - u0; if (p <= 0) continue;
+        for (const tb of tbs){ const F = leyes.get(tb).F; while (F[ptr[tb]] < u1 - 1e-15 && ptr[tb] < F.length-1) ptr[tb]++; }
+        for (let q = 0; q < vec.length; q++) idxs[q] = ptr[vec[q].tb];
+        acum(p, idxs); u0 = u1;
+      }
+    }
+    const vr = E2 - E*E, k3 = E3 - 3*E*E2 + 2*E**3, k4 = (E4 - 4*E*E3 + 6*E*E*E2 - 3*E**4) - 3*vr*vr;
+    const vrB = EB2 - EBp*EBp, k3B = EB3 - 3*EBp*EB2 + 2*EBp**3, k4B = (EB4 - 4*EBp*EB3 + 6*EBp*EBp*EB2 - 3*EBp**4) - 3*vrB*vrB;
+    let r3 = 0, r3B = 0;
+    for (let q = 0; q < pares.length; q += 2){ r3 += pares[q]*Math.abs(pares[q+1]-E)**3; r3B += paresB[q]*Math.abs(paresB[q+1]-EBp)**3; }
+    tot.E += E; tot.var += vr; tot.k3 += k3; tot.k4 += k4; tot.rho3 += r3; tot.sv2 += vr*vr; tot.mv = Math.max(tot.mv, vr);
+    tot.EBv += EBp; tot.varB += vrB; tot.k3B += k3B; tot.k4B += k4B; tot.rho3B += r3B; tot.sv2B += vrB*vrB; tot.mvB = Math.max(tot.mvB, vrB);
+    tot.personas++;
+    for (let q = 0; q < vec.length; q++){
+      const c = vec[q].c, k = c.idx;
+      R.cov[k] = covAcc[q] - R.EL[k]*E; R.covB[k] = covBAcc[q] - R.EBm[k]*EBp;
+      for (const f of ["EB","EG","EI","EL"]) tot[f] += R[f][k];
+      const m = mods[c.mod] ||= {n:0,C:0,EB:0,EG:0,EI:0,EL:0,EBm:0,cov:0,covB:0,var_sa:0,var_saB:0,personas:0};
+      m.n++; m.C += c.C; m.EB += R.EB[k]; m.EG += R.EG[k]; m.EI += R.EI[k]; m.EL += R.EL[k]; m.EBm += R.EBm[k]; m.cov += R.cov[k]; m.covB += R.covB[k];
+    }
+    for (const mo in msL){ const m = mods[mo]; m.var_sa += msL[mo][1] - msL[mo][0]**2; m.var_saB += msB[mo][1] - msB[mo][0]**2; m.personas++; }
+    if (keep){
+      const tabs = tbs.map(tb => {
+        const ley = leyes.get(tb), J = ley.P.length, SL = new Float32Array(J), SB = new Float32Array(J);
+        for (const o of vec) if (o.tb === tb) for (let j = 0; j < J; j++){ SL[j] += o.L[j]; SB[j] += o.B[j]; }
+        return {tb, g, Fann: ley.Fann, SL, SB};
+      });
+      personasV.push({pid, tabs, varL: vr, varB: vrB, xv: lista[0].xv, sexo: lista[0].sexo});
+    }
+  }
+  const fin = (E, v, k3, k4, r3, sv2, mv) => ({E, var:v, sd:Math.sqrt(Math.max(v,0)), g1: v>0 ? k3/v**1.5 : 0, g2exc: v>0 ? k4/v**2 : 0,
+    be: v>0 ? 0.56*r3/v**1.5 : 0, Neff: sv2 ? v*v/sv2 : 0, maxShare: v>0 ? mv/v : 0});
+  return {R, primas, mods, flujos, vigor, personasV, tot,
+    L: fin(tot.E, tot.var, tot.k3, tot.k4, tot.rho3, tot.sv2, tot.mv),
+    B: fin(tot.EBv, tot.varB, tot.k3B, tot.k4B, tot.rho3B, tot.sv2B, tot.mvB)};
+}
+
+/* ============================================================== LECTURA Y VALIDACIÓN (= motor.validar) */
+function parseNum(s){
+  s = (s == null ? "" : String(s)).trim().replace(/€/g,"").replace(/%/g,"").replace(/\s/g,"");
+  if (s === "") return null;
+  if (s.includes(",") && s.includes(".")) s = s.replace(/\./g,"").replace(",",".");
+  else if (s.includes(",")) s = s.replace(",",".");
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) return "ERR";
+  return parseFloat(s);
+}
+function parseFecha(s){
+  s = (s == null ? "" : String(s)).trim(); if (!s) return null;
+  let m, y, mo, d;
+  if ((m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/))){ y=+m[1]; mo=+m[2]; d=+m[3]; }
+  else if ((m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/))){ y=+m[3]; mo=+m[2]; d=+m[1]; }
+  else { const n = parseNum(s); if (typeof n === "number" && n > 1000 && n < 80000){ const t = Date.UTC(1899,11,30) + Math.floor(n)*864e5; const D = new Date(t); return {y:D.getUTCFullYear(), t}; } return null; }
+  const t = Date.UTC(y, mo-1, d), D = new Date(t);
+  if (D.getUTCFullYear() !== y || D.getUTCMonth() !== mo-1 || D.getUTCDate() !== d) return null;
+  return {y, t};
+}
+const anios = (a, b) => (b.t - a.t)/864e5/365.25;
+const redondeo = v => Math.floor(v + 0.5);
+
+function validar(filas, fval, ig){
+  const inc = [], val = [], vistos = new Set(), personas = new Map(), defectos = {tabla:0, interes:0, prima:0};
+  filas.forEach((f, ix) => {
+    const nfila = ix + 2, errs = [], warns = [];
+    const g = k => (f[k] == null ? "" : String(f[k]).trim());
+    const cid = g("id_contrato"), pid = g("id_persona");
+    if (!cid) errs.push(["E01","id_contrato vacío"]); else if (vistos.has(cid)) errs.push(["E01","id_contrato duplicado"]);
+    vistos.add(cid);
+    if (!pid) errs.push(["E02","id_persona vacío"]);
+    const sexo = SEXOS[g("sexo").toUpperCase()]; if (!sexo) errs.push(["E03","sexo no reconocido"]);
+    const fn = parseFecha(g("fecha_nacimiento")), fe = parseFecha(g("fecha_emision"));
+    if (!fn || fn.t > fval.t) errs.push(["E04","fecha_nacimiento inválida o posterior a la valoración"]);
+    if (!fe || fe.t > fval.t) errs.push(["E05","fecha_emision inválida o posterior a la valoración"]);
+    if (fn && fe && fe.t < fn.t) errs.push(["E04","fecha_emision anterior a la fecha_nacimiento"]);
+    const mod = g("modalidad").toUpperCase().replace(/ /g,"_");
+    if (!MODS[mod]) errs.push(["E06","modalidad no reconocida"]);
+    const C = parseNum(g("capital")); if (C == null || C === "ERR" || C <= 0) errs.push(["E07","capital ausente, no numérico o ≤ 0"]);
+    let Csup = parseNum(g("capital_supervivencia")), n = parseNum(g("duracion")), m = parseNum(g("diferimiento")), mr = parseNum(g("fraccionamiento_renta"));
+    const tr = (g("tipo_renta") || "PRE").toUpperCase(); let rev = parseNum(g("revalorizacion"));
+    let tp = g("tipo_prima").toUpperCase(); const P = parseNum(g("prima")); let npag = parseNum(g("duracion_pagos"));
+    let mp = parseNum(g("fraccionamiento_prima")), G = parseNum(g("gastos_gestion")), it = parseNum(g("interes_tecnico"));
+    const tabla = g("tabla"), estado = (g("estado") || "VIGENTE").toUpperCase();
+    const enteroPos = (v, cod, nombre, oblig, minimo = 1) => {
+      if (v == null){ if (oblig) errs.push([cod, `${nombre} obligatorio para ${mod}`]); return null; }
+      if (v === "ERR" || v !== Math.trunc(v) || v < minimo){ errs.push([cod, `${nombre} debe ser un entero ≥ ${minimo}`]); return null; }
+      return v;
+    };
+    if (["TEMPORAL","DOTAL","MIXTO","DIFERIDO_TEMPORAL"].includes(mod)) n = enteroPos(n,"E08","duracion",true);
+    else if (mod === "RENTA") n = enteroPos(n,"E08","duracion",false);
+    else { if (n != null) warns.push(["W04","duracion se ignora en esta modalidad"]); n = null; }
+    if (mod === "DIFERIDO_TEMPORAL" || mod === "VIDA_ENTERA_DIFERIDO") m = enteroPos(m,"E09","diferimiento",true,1);
+    else if (mod === "RENTA") m = enteroPos(m,"E09","diferimiento",false,0) || 0;
+    else { if (m != null && m !== 0) warns.push(["W04","diferimiento se ignora en esta modalidad"]); m = 0; }
+    if (mod === "RENTA"){
+      if (mr == null) mr = 1; else if (mr === "ERR" || !FRACC.has(mr)) errs.push(["E10","fraccionamiento_renta no admitido (1, 2, 3, 4, 6 o 12)"]);
+      if (tr !== "PRE" && tr !== "POS") errs.push(["E10","tipo_renta debe ser PRE o POS"]);
+      if (rev == null) rev = 0; else if (rev === "ERR" || rev < -10 || rev > 20) errs.push(["E12","revalorizacion fuera de rango (−10 % a 20 %)"]);
+    } else { if (mr != null && mr !== 1) warns.push(["W04","fraccionamiento_renta se ignora en esta modalidad"]); mr = 1; rev = 0; }
+    if (mod === "MIXTO"){ if (Csup == null) Csup = C; else if (Csup === "ERR" || Csup < 0) errs.push(["E07","capital_supervivencia no válido"]); }
+    else Csup = null;
+    if (tp === "") tp = (mod === "RENTA" && !m) ? "UNICA" : "PERIODICA";
+    if (tp !== "UNICA" && tp !== "PERIODICA") errs.push(["E15","tipo_prima debe ser UNICA o PERIODICA"]);
+    if (P === "ERR" || (P != null && P < 0)) errs.push(["E15","prima no numérica o negativa"]);
+    if (mp == null) mp = 1; else if (mp === "ERR" || !FRACC.has(mp)) errs.push(["E10","fraccionamiento_prima no admitido"]);
+    if (G == null) G = 0; else if (G === "ERR" || G < 0) errs.push(["E15","gastos_gestion no numérico o negativo"]);
+    let itDef = false;
+    if (it == null){ it = ig; itDef = true; } else if (it === "ERR" || it < -2 || it > 15) errs.push(["E12","interes_tecnico fuera de rango (−2 % a 15 %)"]);
+    let tablaC = null;
+    if (tabla){ for (const code in TINFO) if (code.toUpperCase() === tabla.toUpperCase()) tablaC = code; if (!tablaC) errs.push(["E11","tabla no reconocida"]); }
+    if (!ESTADOS.has(estado)) errs.push(["E16","estado no reconocido"]);
+    let D = null;
+    if (!errs.length){
+      D = {TEMPORAL:n, DOTAL:n, MIXTO:n, DIFERIDO_TEMPORAL:(m||0)+(n||0), VIDA_ENTERA:INF, VIDA_ENTERA_DIFERIDO:INF, RENTA: n ? m+n : INF}[mod];
+      if (tp === "PERIODICA"){
+        if (mod === "RENTA" && m === 0) errs.push(["E16","renta inmediata con prima periódica"]);
+        const defecto = (mod === "VIDA_ENTERA_DIFERIDO" || mod === "RENTA") ? m : D;
+        if (npag == null) npag = defecto;
+        else if (npag === "ERR" || npag !== Math.trunc(npag) || npag < 1) errs.push(["E08","duracion_pagos debe ser un entero ≥ 1"]);
+        else { const lim = mod === "RENTA" ? m : D; if (npag > lim){ warns.push(["W05",`duracion_pagos > ${lim}: se trunca`]); npag = lim; } }
+      } else npag = 0;
+    }
+    if (!errs.length){
+      if (personas.has(pid)){ const [s0, f0] = personas.get(pid); if (s0 !== sexo || f0 !== fn.t) errs.push(["E14","misma persona con distinto sexo o fecha de nacimiento"]); }
+      else personas.set(pid, [sexo, fn.t]);
+    }
+    if (errs.length){ for (const [c_, msg] of errs) inc.push([nfila, cid, c_, "error", msg]); return; }
+    const xv = redondeo(anios(fn, fval)), y = redondeo(anios(fe, fval)), x = xv - y;
+    let tablaDef = false;
+    if (tablaC == null){ tablaC = RIESGO.has(mod) ? "PASEM2020_General_2o" : "PER2020_Ind_2o"; tablaDef = true; }
+    else { const fam = TINFO[tablaC][1]; if ((RIESGO.has(mod) && fam === "supervivencia") || (!RIESGO.has(mod) && fam === "riesgo")) warns.push(["W03","tabla poco coherente con la modalidad"]); }
+    const w = omega(tablaC);
+    if (xv > w || x < 0){ inc.push([nfila, cid, "E13", "error", `edad a la valoración (${xv}) fuera de la tabla`]); return; }
+    if (estado !== "VIGENTE"){ inc.push([nfila, cid, "N01", "no vigente", `estado ${estado}: no se valora`]); return; }
+    if (y >= D){ inc.push([nfila, cid, "N02", "no vigente", "contrato vencido a la fecha de valoración"]); return; }
+    if (D !== INF && x + D > w + 1) warns.push(["W02","la cobertura supera la edad final de la tabla"]);
+    if (C > 5000000) warns.push(["W06","capital superior a 5 M€ (concentración)"]);
+    if (x > 85 || (RIESGO.has(mod) && x < 14)) warns.push(["W07",`edad de emisión atípica (${x})`]);
+    const c = {idx: val.length, id: cid, pid, sexo, anio: fn.y, mod, C, Csup, n, m, mr, tr, rev: (rev||0)/100, tp, P, npag, mp, G, i: it/100,
+      tabla: tablaC, tablaDef, itDef, D, xv, y, x, fila: nfila, fe: g("fecha_emision"), fn: g("fecha_nacimiento")};
+    if (tp === "PERIODICA" && P != null){
+      const pe = primaEquivalencia(c, tablaC, c.i); c.Peq = pe;
+      if (P < 0.95*pe) warns.push(["W08",`prima declarada (${fmt2(P)}) inferior al 95 % de la de equivalencia (${fmt2(pe)})`]);
+    }
+    if (tablaDef) defectos.tabla++; if (itDef) defectos.interes++; if (tp === "PERIODICA" && P == null) defectos.prima++;
+    c.nwarn = warns.length;
+    for (const [c_, msg] of warns) inc.push([nfila, cid, c_, "advertencia", msg]);
+    val.push(c);
+  });
+  return {val, inc, defectos};
+}
+
+/* ============================================================== UTILIDADES */
+const nf = (d) => new Intl.NumberFormat("es-ES", {minimumFractionDigits:d, maximumFractionDigits:d});
+const NF0 = nf(0), NF2 = nf(2), NF4 = nf(4);
+const fmt0 = v => NF0.format(v), fmt2 = v => NF2.format(v), fmt4 = v => NF4.format(v);
+const eur = v => isFinite(v) ? NF0.format(v) + " €" : "—";
+const eur2 = v => isFinite(v) ? NF2.format(v) + " €" : "—";
+const pct = (v, d = 2) => isFinite(v) ? nf(d).format(v*100) + " %" : "—";
+function corto(v){
+  const a = Math.abs(v);
+  if (a >= 1e9) return nf(2).format(v/1e9) + " mil M";
+  if (a >= 1e6) return nf(a >= 1e8 ? 0 : 1).format(v/1e6) + " M";
+  if (a >= 1e3) return nf(0).format(v/1e3) + " mil";
+  return nf(0).format(v);
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+const $ = id => document.getElementById(id);
+function normPdf(z){ return Math.exp(-z*z/2)/Math.sqrt(2*Math.PI); }
+function normCdf(z){ // erfc de Numerical Recipes (error relativo < 1,2e-7)
+  const x = Math.abs(z)/Math.SQRT2, tt = 1/(1+0.5*x);
+  const y = tt*Math.exp(-x*x-1.26551223+tt*(1.00002368+tt*(0.37409196+tt*(0.09678418+tt*(-0.18628806+tt*(0.27886807+tt*(-1.13520398+tt*(1.48851587+tt*(-0.82215223+tt*0.17087277)))))))));
+  return z >= 0 ? 1 - y/2 : y/2;
+}
+function normPpf(p){
+  const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  const pl = 0.02425;
+  if (p < pl){ const q = Math.sqrt(-2*Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if (p > 1-pl){ const q = Math.sqrt(-2*Math.log(1-p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  const q = p-0.5, r = q*q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; }; }
+const sleep = () => new Promise(r => setTimeout(r, 0));
+function simbolo(c){
+  const xy = c.xv, ny = (c.n||0) - c.y, my = c.m - c.y;
+  switch (c.mod){
+    case "TEMPORAL": return `C · A¹(${xy} : ${ny})`;
+    case "VIDA_ENTERA": return `C · A(${xy})`;
+    case "DOTAL": return `C · ${ny}E${xy}`;
+    case "MIXTO": return `C · A¹(${xy} : ${ny}) + C' · ${ny}E${xy}`;
+    case "DIFERIDO_TEMPORAL": return my > 0 ? `C · ${my}|A¹(${xy} : ${c.n})` : `C · A¹(${xy} : ${c.m + c.n - c.y})`;
+    case "VIDA_ENTERA_DIFERIDO": return my > 0 ? `C · ${my}|A(${xy})` : `C · A(${xy})`;
+    case "RENTA": { const fr = c.mr > 1 ? `⁽${c.mr}⁾` : ""; const a = c.tr === "PRE" ? "ä" : "a";
+      const dur = c.n ? ` : ${my > 0 ? c.n : c.m + c.n - c.y}` : ""; return my > 0 ? `C · ${my}|${a}${fr}(${xy}${dur})` : `C · ${a}${fr}(${xy}${dur})`; }
+  }
+  return "";
+}
+
+/* ============================================================== GRÁFICOS SVG */
+/* Lectura interactiva de los gráficos: cada gráfico registra cómo traducir la posición del puntero
+   en valores; un único manejador dibuja la guía vertical y la etiqueta con el valor exacto. */
+const HOVER = new Map(); let hovN = 0;
+const hoverId = spec => { const id = "h" + (++hovN); HOVER.set(id, spec); return id; };
+const capital = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
+let chartTip = null;
+function ocultarHover(){
+  if (chartTip) chartTip.hidden = true;
+  document.querySelectorAll("svg g.hov").forEach(g => g.style.display = "none");
+}
+function hoverMove(e){
+  const svg = e.target && e.target.closest ? e.target.closest("svg[data-hover]") : null;
+  if (!svg) return;
+  const sp = HOVER.get(svg.dataset.hover); if (!sp) return;
+  const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  const x = (e.clientX - r.left)/r.width*vb.width;
+  if (x < sp.x0 || x > sp.x1){ ocultarHover(); return; }
+  const o = sp.at(x); if (!o){ ocultarHover(); return; }
+  const NS = "http://www.w3.org/2000/svg";
+  let g = svg.querySelector("g.hov");
+  if (!g){ g = document.createElementNS(NS, "g"); g.setAttribute("class", "hov");
+    for (const [tag, cls] of [["rect", "hov-b"], ["line", "hov-l"], ["circle", "hov-c"]]){ const el = document.createElementNS(NS, tag); el.setAttribute("class", cls); g.appendChild(el); }
+    svg.appendChild(g); }
+  document.querySelectorAll("svg g.hov").forEach(o2 => { if (o2 !== g) o2.style.display = "none"; });
+  g.style.display = "";
+  const [b, l, c] = g.children;
+  if (o.band){ b.style.display = ""; b.setAttribute("x", o.band.x); b.setAttribute("y", sp.top); b.setAttribute("width", o.band.w); b.setAttribute("height", sp.bottom - sp.top); } else b.style.display = "none";
+  l.setAttribute("x1", o.px); l.setAttribute("x2", o.px); l.setAttribute("y1", sp.top); l.setAttribute("y2", sp.bottom);
+  if (o.py != null && isFinite(o.py)){ c.style.display = ""; c.setAttribute("cx", o.px); c.setAttribute("cy", o.py); c.setAttribute("r", 4.5); } else c.style.display = "none";
+  if (!chartTip){ chartTip = document.createElement("div"); chartTip.className = "chart-tip"; chartTip.setAttribute("aria-hidden", "true"); }
+  const host = svg.closest("dialog") || document.body;   // dentro del diálogo, la etiqueta tiene que ir en su capa
+  if (chartTip.parentNode !== host) host.appendChild(chartTip);
+  chartTip.innerHTML = o.lines.map((t, i) => { if (!i) return `<b>${esc(t)}</b>`;
+    const k = t.lastIndexOf(": "); return k > 0 ? `<div><span>${esc(t.slice(0, k))}</span><span>${esc(t.slice(k + 2))}</span></div>` : `<div>${esc(t)}</div>`; }).join("");
+  chartTip.hidden = false;
+  const tx = r.left + o.px/vb.width*r.width, ty = e.clientY, tw = chartTip.offsetWidth, th = chartTip.offsetHeight;
+  let left = tx + 14; if (left + tw > innerWidth - 8) left = tx - tw - 14; left = Math.max(8, left);
+  let top = ty - th - 14; if (top < 8) top = ty + 18;
+  chartTip.style.left = left + "px"; chartTip.style.top = top + "px";
+}
+function ticks(min, max, n = 5){
+  if (!(max > min)){ max = min + 1; }
+  const span = max - min, step0 = span/n, mag = Math.pow(10, Math.floor(Math.log10(step0))), err = step0/mag;
+  const step = (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1)*mag;
+  const out = []; for (let v = Math.ceil(min/step)*step; v <= max + step*1e-9; v += step) out.push(Math.abs(v) < step*1e-9 ? 0 : v);
+  return out;
+}
+function frame(W, H, m, xs, ys, xfmt, yfmt, xlab){
+  const X = v => m.l + (v - xs[0])/(xs[1]-xs[0])*(W-m.l-m.r), Y = v => H - m.b - (v - ys[0])/(ys[1]-ys[0])*(H-m.t-m.b);
+  let s = "";
+  for (const t of ticks(ys[0], ys[1], 5)){ if (t < ys[0] || t > ys[1]) continue; s += `<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${yfmt(t)}</text>`; }
+  for (const t of ticks(xs[0], xs[1], 6)){ if (t < xs[0] || t > xs[1]) continue; s += `<text x="${X(t)}" y="${H-m.b+15}" text-anchor="middle">${xfmt(t)}</text>`; }
+  s += `<line class="ax" x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}"/>`;
+  if (xlab) s += `<text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle">${xlab}</text>`;
+  const invX = px => xs[0] + (px - m.l)/(W-m.l-m.r)*(xs[1]-xs[0]);
+  return {s, X, Y, invX};
+}
+function chartDensidad({E, sd, marks = [], shade, hist, W = 760, H = 280}){
+  let lo = E - 4.2*sd, hi = E + 4.2*sd;
+  if (hist){ lo = Math.min(lo, hist.lo); hi = Math.max(hi, hist.hi); }
+  const pts = []; let ymax = normPdf(0)/sd;
+  if (hist){ const bw = (hist.hi-hist.lo)/hist.counts.length; for (const c of hist.counts) ymax = Math.max(ymax, c/hist.n/bw); }
+  const m = {l:58, r:16, t:14, b:34}, f = frame(W, H, m, [lo, hi], [0, ymax*1.08], corto, v => "", "Valor actual de la obligación agregada (€)");
+  let s = f.s;
+  if (hist){ const bw = (hist.hi-hist.lo)/hist.counts.length;
+    hist.counts.forEach((c, k) => { const x0 = f.X(hist.lo + k*bw), x1 = f.X(hist.lo + (k+1)*bw), h = c/hist.n/bw; s += `<rect class="f-accsoft" x="${x0}" y="${f.Y(h)}" width="${Math.max(0.5,x1-x0-0.5)}" height="${f.Y(0)-f.Y(h)}"/>`; }); }
+  if (shade){ let d = `M${f.X(shade[0])},${f.Y(0)}`; for (let k = 0; k <= 80; k++){ const x = shade[0] + (shade[1]-shade[0])*k/80; d += `L${f.X(x)},${f.Y(normPdf((x-E)/sd)/sd)}`; } d += `L${f.X(shade[1])},${f.Y(0)}Z`; s += `<path d="${d}" class="f-accsoft"/>`; }
+  let d = ""; for (let k = 0; k <= 240; k++){ const x = lo + (hi-lo)*k/240; d += (k ? "L" : "M") + f.X(x) + "," + f.Y(normPdf((x-E)/sd)/sd); }
+  s += `<path d="${d}" fill="none" class="s-acc" stroke-width="2"/>`;
+  marks.forEach((mk, k) => { const x = f.X(mk.x); s += `<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}" class="${mk.cls||'s-net'}" stroke-width="1.2" stroke-dasharray="${mk.dash||''}"/><text x="${x+4}" y="${m.t+12+k*13}" class="t-ink">${esc(mk.label)}</text>`; });
+  const hid = hoverId({x0: m.l, x1: W-m.r, top: m.t, bottom: H-m.b, at: px => { const v = f.invX(px);
+    const lines = [`O = ${eur(v)}`, `P(O ≤ este valor), normal: ${fmt4(normCdf((v-E)/sd))}`];
+    if (hist){ const bw = (hist.hi-hist.lo)/hist.counts.length, k = Math.floor((v-hist.lo)/bw); if (k >= 0 && k < hist.counts.length) lines.push(`Escenarios en esta barra: ${fmt0(hist.counts[k])}`); }
+    return {px, py: f.Y(normPdf((v-E)/sd)/sd), lines}; }});
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Densidad de la obligación agregada" data-hover="${hid}">${s}</svg>`;
+}
+function chartBarras({labels, pos, neg = [], line, W = 760, H = 300, ylab, fmtv = eur}){
+  const n = labels.length; let max = 0, min = 0;
+  for (let k = 0; k < n; k++){ let a = 0, b = 0; for (const s of pos) a += s.v[k]; for (const s of neg) b -= s.v[k]; max = Math.max(max, a, line ? line.v[k] : 0); min = Math.min(min, b, line ? line.v[k] : 0); }
+  const m = {l:58, r:12, t:12, b:34}, f = frame(W, H, m, [0, n], [min*1.05, max*1.05 || 1], v => "", corto, ylab);
+  let s = f.s; const bw = (W-m.l-m.r)/n;
+  const step = Math.max(1, Math.ceil(n/16));
+  for (let k = 0; k < n; k += step) s += `<text x="${m.l+bw*(k+.5)}" y="${H-m.b+15}" text-anchor="middle">${labels[k]}</text>`;
+  for (let k = 0; k < n; k++){
+    let acc = 0; for (const sr of pos){ const v = sr.v[k]; if (v > 0){ s += `<rect class="${sr.cls}" x="${m.l+bw*k+bw*.12}" y="${f.Y(acc+v)}" width="${bw*.76}" height="${Math.max(0,f.Y(acc)-f.Y(acc+v))}"/>`; acc += v; } }
+    acc = 0; for (const sr of neg){ const v = sr.v[k]; if (v > 0){ s += `<rect class="${sr.cls}" x="${m.l+bw*k+bw*.12}" y="${f.Y(acc)}" width="${bw*.76}" height="${Math.max(0,f.Y(acc-v)-f.Y(acc))}"/>`; acc -= v; } }
+  }
+  s += `<line class="ax" x1="${m.l}" x2="${W-m.r}" y1="${f.Y(0)}" y2="${f.Y(0)}"/>`;
+  if (line){ let d = ""; line.v.forEach((v, k) => d += (k ? "L" : "M") + (m.l+bw*(k+.5)) + "," + f.Y(v)); s += `<path d="${d}" fill="none" class="s-net" stroke-width="1.8"/>`;
+    line.v.forEach((v, k) => s += `<circle cx="${m.l+bw*(k+.5)}" cy="${f.Y(v)}" r="${n > 40 ? 1.2 : 2.4}" class="f-acc"/>`); }
+  const hid = hoverId({x0: m.l, x1: W-m.r, top: m.t, bottom: H-m.b, at: px => {
+    const k = Math.min(n-1, Math.max(0, Math.floor((px-m.l)/bw)));
+    const lines = [`${capital(ylab) || "Barra"}: ${labels[k]}`];
+    for (const sr of pos) if (sr.v[k]) lines.push(`${sr.name}: ${fmtv(sr.v[k])}`);
+    for (const sr of neg) if (sr.v[k]) lines.push(`${sr.name}: −${fmtv(sr.v[k])}`);
+    if (line) lines.push(`${line.name}: ${fmtv(line.v[k])}`);
+    return {px: m.l+bw*(k+.5), py: line ? f.Y(line.v[k]) : null, band: {x: m.l+bw*k, w: bw}, lines}; }});
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Flujos esperados por año" data-hover="${hid}">${s}</svg>`;
+}
+function chartLinea({x, series, W = 760, H = 260, xlab, yfmt = corto, ymin = 0, vfmt = eur}){
+  let max = -Infinity, min = ymin ?? Infinity; for (const s of series) for (const v of s.v){ max = Math.max(max, v); min = Math.min(min, v); }
+  const m = {l:58, r:14, t:12, b:34}, f = frame(W, H, m, [x[0], x[x.length-1]], [min, max*1.05 || 1], v => fmt0(v), yfmt, xlab);
+  let s = f.s;
+  for (const sr of series){
+    let d = ""; sr.v.forEach((v, k) => d += (k ? "L" : "M") + f.X(x[k]) + "," + f.Y(v));
+    if (sr.area) s += `<path d="${d}L${f.X(x[x.length-1])},${f.Y(min)}L${f.X(x[0])},${f.Y(min)}Z" class="f-accsoft"/>`;
+    s += `<path d="${d}" fill="none" class="${sr.cls}" stroke-width="2"/>`;
+    const k = sr.v.length-1; s += `<circle cx="${f.X(x[k])}" cy="${f.Y(sr.v[k])}" r="3" class="f-acc"/>`;
+  }
+  const hid = hoverId({x0: m.l, x1: W-m.r, top: m.t, bottom: H-m.b, at: px => { const v = f.invX(px);
+    let k = 0; for (let j = 1; j < x.length; j++) if (Math.abs(x[j]-v) < Math.abs(x[k]-v)) k = j;
+    return {px: f.X(x[k]), py: f.Y(series[0].v[k]),
+      lines: [`${capital(xlab) || "x"}: ${fmt0(x[k])}`, ...series.map(sr => (sr.name ? sr.name + ": " : "") + vfmt(sr.v[k]))]}; }});
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución temporal" data-hover="${hid}">${s}</svg>`;
+}
+function chartTornado(items, W = 760){
+  const H = 26*items.length + 30, m = {l:250, r:90, t:8, b:22};
+  const mx = Math.max(...items.map(i => Math.abs(i.d)), 1);
+  const X = v => m.l + (v + mx)/(2*mx)*(W-m.l-m.r);
+  let s = `<line class="ax" x1="${X(0)}" x2="${X(0)}" y1="${m.t}" y2="${H-m.b}"/>`;
+  items.forEach((it, k) => { const y = m.t + k*26, x0 = X(Math.min(0, it.d)), w = Math.abs(X(it.d)-X(0));
+    s += `<text x="${m.l-8}" y="${y+15}" text-anchor="end" class="t-ink">${esc(it.label)}</text><rect x="${x0}" y="${y+4}" width="${Math.max(w,0.5)}" height="16" class="${it.d >= 0 ? 'f-death' : 'f-surv'}"/>`;
+    s += `<text x="${it.d >= 0 ? X(it.d)+5 : X(it.d)-5}" y="${y+16}" text-anchor="${it.d >= 0 ? 'start' : 'end'}">${(it.d >= 0 ? "+" : "") + corto(it.d)}</text>`; });
+  s += `<text x="${X(-mx)}" y="${H-6}">menos obligación</text><text x="${X(mx)}" y="${H-6}" text-anchor="end">más obligación</text>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sensibilidad de E[O]">${s}</svg>`;
+}
+
+/* ============================================================== ESTADO */
+const S = { filas: null, nombre: "", val: null, res: null, esc: null, mc: null,
+  ui: {tab: "resumen", grp: "mod", pag: 0, orden: ["covpct", -1], filtro: "", fmod: "", hFlujos: 30, hRun: 40, nivel: "todos", umbral: null} };
+const P = () => ({fval: $("p-fval").value, ig: parseFloat($("p-ig").value), base: $("p-base").value, v: $("p-var").value, alfa: parseFloat($("p-alfa").value)});
+const ACT = () => { const r = S.res, v = P().v; return v === "B" ? r.B : r.L; };
+
+const TABS = [["bases","Bases técnicas","§"],["datos","Datos","↑"],["revision","Revisión de cartera","✓"],["resumen","Resumen","1"],["distribucion","Distribución","2"],["composicion","Subcarteras","3"],
+  ["flujos","Flujos ALM","4"],["contratos","Contratos","5"],["runoff","Run-off","6"],["riesgo","Riesgo","7"],["montecarlo","Monte Carlo","8"],
+  ["escenarios","Escenarios","9"]];
+const SEPS = {bases: "Preparación", resumen: "Análisis"};
+const CONC = Object.fromEntries(CONCEPTOS.map(c => [c.id, c]));
+/* Ayuda breve («?»): explicación de una frase y enlace al glosario de Bases técnicas */
+let uidTip = 0;
+const ayuda = id => { const c = CONC[id]; if (!c) return "";
+  const tid = "tip-" + (++uidTip);
+  return `<span class="ayuda" tabindex="0" role="button" aria-label="Qué es: ${esc(c.nombre)}" aria-describedby="${tid}">?<span class="tipbox" role="tooltip" id="${tid}"><b>${esc(c.nombre)}.</b> ${esc(c.breve)} <a href="#bases" data-concepto="${id}">Más en Bases técnicas →</a></span></span>`; };
+const mas = (titulo, html, abierto = false, resumen = "") => `<details class="more"${abierto ? " open" : ""}><summary><span>${titulo}${resumen ? `<small>${resumen}</small>` : ""}</span></summary><div class="in">${html}</div></details>`;
+
+/* Tablas: cabeceras con scope y contenedores desplazables alcanzables con el teclado */
+const textoDe = el => { if (!el) return "datos"; const c = el.cloneNode(true); c.querySelectorAll(".ayuda, small").forEach(x => x.remove()); return c.textContent.replace(/\s+/g, " ").trim().slice(0, 90); };
+function accesible(root){
+  root.querySelectorAll("thead th").forEach(th => { if (!th.hasAttribute("scope")) th.setAttribute("scope", "col"); });
+  root.querySelectorAll(".tablewrap").forEach(w => { if (w.hasAttribute("tabindex")) return;
+    const cont = w.closest("details.more") || w.closest(".panel, .dlg-body > .grid > div");
+    const h = cont ? (cont.matches("details.more") ? cont.querySelector("summary") : cont.querySelector("h2, h3")) : null;
+    w.setAttribute("tabindex", "0"); w.setAttribute("role", "region"); w.setAttribute("aria-label", "Tabla: " + textoDe(h)); });
+}
+function setEstado(t, busy){ $("estado").textContent = t; $("dot").classList.toggle("busy", !!busy); const m = $("sk-msg"); if (m) m.textContent = t; }
+/* Esqueletos de carga: la forma de la página en gris animado mientras se valora una cartera.
+   Solo aparecen si el cálculo dura más de 150 ms, para que no parpadeen con las carteras pequeñas. */
+let tSk = null;
+function marcarCargando(){ S.cargando = true; clearTimeout(tSk); tSk = setTimeout(() => { if (S.cargando) render(); }, 150); }
+const skL = (w, h = "") => `<span class="sk sk-${w}${h ? " sk-" + h : ""}"></span>`;
+const esqueleto = () => `
+<p class="sk-msg" id="sk-msg" aria-hidden="true">${esc($("estado").textContent)}</p>
+<div class="kpis kpis-3" aria-hidden="true">
+ <div class="kpi">${skL("w50")}${skL("w80", "h26")}${skL("w40")}</div>
+ <div class="kpi">${skL("w50")}${skL("w70", "h26")}${skL("w40")}</div>
+ <div class="kpi grupo">${skL("w40")}${skL("w100")}${skL("w100")}${skL("w90")}</div>
+</div>
+<div class="grid g2" aria-hidden="true">
+ <div class="panel">${skL("w50", "h18")}<span class="sk sk-chart"></span></div>
+ <div class="panel">${skL("w40", "h18")}${skL("w100")}${skL("w100")}${skL("w90")}${skL("w100")}${skL("w70")}</div>
+</div>`;
+
+/* ============================================================== CARGA */
+function parseCSV(txt){
+  txt = txt.replace(/^﻿/, "");
+  const first = txt.split(/\r?\n/)[0] || "";
+  const sep = [";", ",", "\t"].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < txt.length; i++){
+    const ch = txt[i];
+    if (q){ if (ch === '"'){ if (txt[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === sep){ row.push(cur); cur = ""; }
+    else if (ch === "\n" || ch === "\r"){ if (ch === "\r" && txt[i+1] === "\n") i++; row.push(cur); rows.push(row); row = []; cur = ""; }
+    else cur += ch;
+  }
+  if (cur !== "" || row.length){ row.push(cur); rows.push(row); }
+  const head = rows.shift().map(h => h.trim().toLowerCase());
+  return rows.filter(r => r.some(v => v.trim() !== "")).map(r => Object.fromEntries(head.map((h, k) => [h, r[k] ?? ""])));
+}
+function parseXLSX(buf){
+  if (typeof XLSX === "undefined") throw new Error("No se ha podido cargar el lector de Excel. Guarda la hoja como CSV y vuelve a intentarlo.");
+  const wb = XLSX.read(buf, {type: "array"});
+  const nombre = wb.SheetNames.find(n => n.toLowerCase() === "cartera") || wb.SheetNames[0];
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[nombre], {raw: true, defval: ""});
+  return rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(k).trim().toLowerCase(), v === "" ? "" : String(v)])));
+}
+async function cargarTexto(nombre, filas){
+  S.filas = filas; S.nombre = nombre; S.mc = null; S.esc = null; S.ui.pag = 0; S.nuevaCarga = true;
+  await recalcular();
+}
+async function cargarMuestra(fich, alArrancar){
+  setEstado("Cargando " + fich + "…", true); marcarCargando(); S.silencio = !!alArrancar;   // al abrir la página no hay aviso
+  try {
+    const r = await fetch("datos/" + fich); if (!r.ok) throw new Error(r.status);
+    await cargarTexto(fich + " (ejemplo ficticio)", parseCSV(await r.text()));
+  } catch (e){
+    if (fich === "01_cartera_mini_12.csv" || alArrancar){ await cargarTexto("01_cartera_mini_12.csv (ejemplo ficticio)", parseCSV(MINI_CSV)); return; }
+    S.cargando = false; render();
+    setEstado(`${fich} no está publicado junto a la página: arrástralo desde la carpeta datos/ de la herramienta.`, false);
+    aviso(`No se ha podido abrir ${fich}. Arrástralo desde la carpeta datos/.`, "err");
+  }
+}
+async function cargarFichero(file){
+  setEstado("Leyendo " + file.name + "…", true); marcarCargando();
+  try {
+    const filas = /\.xlsx?$/i.test(file.name) ? parseXLSX(await file.arrayBuffer()) : parseCSV(await file.text());
+    if (!filas.length) throw new Error("El fichero no tiene filas de datos.");
+    await cargarTexto(file.name, filas);
+  } catch (e){ S.cargando = false; render(); setEstado("No se ha podido leer el fichero: " + e.message, false); aviso("No se ha podido leer " + file.name, "err"); }
+}
+
+let calcId = 0;
+async function recalcular(){
+  if (!S.filas) return render();
+  const p = P(); const fv = parseFecha(p.fval);
+  if (!fv){ S.cargando = false; render(); setEstado("La fecha de valoración no es válida.", false); return; }
+  setEstado("Revisando y valorando la cartera…", true); marcarCargando(); await sleep();
+  const t0 = performance.now();
+  const tok = ++calcId;   // si llega otro cálculo mientras este cede el control, este se descarta
+  const val = validar(S.filas, fv, isFinite(p.ig) ? p.ig : 3);
+  const res = val.val.length ? await valorar(val.val, {base: p.base, keep: true,
+    progreso: f => setEstado(`Valorando ${fmt0(val.val.length)} contratos… ${Math.round(f*100)} %`, true)}) : null;
+  if (tok !== calcId) return;
+  S.val = val; S.res = res; S.cargando = false;
+  S.esc = null; S.mc = null; S.ui.umbral = null;
+  const secs = (performance.now()-t0)/1000;
+  setEstado(`Valorada en ${fmt2(secs)} s`, false);
+  $("subtitulo").textContent = `${S.nombre} · valoración ${p.fval.split("-").reverse().join("/")} · ${fmt0(S.val.val.length)} contratos valorados`;
+  S.animar = true;
+  render();
+  if (!S.silencio) aviso(S.nuevaCarga ? `Cartera cargada · ${fmt0(S.val.val.length)} contratos en ${fmt2(secs)} s` : `Cartera revalorada con las nuevas bases · ${fmt2(secs)} s`);
+  S.silencio = false; S.nuevaCarga = false;
+}
+
+/* ============================================================== VISTAS */
+function render(){
+  HOVER.clear(); ocultarHover();
+  const tab = (!S.val && !S.cargando && S.ui.tab !== "bases") ? "datos" : S.ui.tab;
+  const foco = document.activeElement && document.activeElement.id;
+  $("tabs").innerHTML = TABS.map(([k, n, num]) => (SEPS[k] ? `<div class="sep">${SEPS[k]}</div>` : "") +
+    `<button type="button" ${tab === k ? 'aria-current="page"' : ""} data-tab="${k}"><span class="k${/\d/.test(num) ? "" : " v"}" aria-hidden="true">${num}</span>${n}</button>`).join("");
+  const main = $("main"), nombre = (TABS.find(t => t[0] === tab) || ["", ""])[1];
+  const f = (S.cargando && tab !== "bases" && tab !== "datos") ? esqueleto : VIEWS[tab]; main.innerHTML = `<h2 class="sr-only" id="vista-titulo">${esc(nombre)}</h2><section class="view" id="v-${tab}" aria-labelledby="vista-titulo">${f ? f() : ""}</section>`;
+  (AFTER[tab] || (() => {}))();
+  accesible(main);
+  contar(document, S.animar); S.animar = false;
+  if (foco && foco !== "main"){ const el = $(foco); if (el && el !== document.activeElement && main.contains(el)) el.focus({preventScroll: true}); }
+}
+/* Conteo de las cifras clave: al cargar o revalorar, suben desde el valor anterior (o desde 0) hasta el nuevo */
+const ULTIMO = new Map();
+function contar(root, animar){
+  const quieto = !animar || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  root.querySelectorAll("[data-cuenta]").forEach(el => {
+    const fin = +el.dataset.cuenta, fmt = el.dataset.fmt === "corto" ? (v => corto(v) + " €") : eur;
+    const clave = (el.closest("[id]") || {}).id + "|" + (el.dataset.fmt || "") + "|" + (el.previousElementSibling ? el.previousElementSibling.textContent.slice(0, 24) : "");
+    const ini = ULTIMO.has(clave) ? ULTIMO.get(clave) : 0;
+    ULTIMO.set(clave, fin);
+    if (quieto || !isFinite(fin) || ini === fin) return;
+    const t0 = performance.now(), dur = 900;
+    const paso = t => { const u = Math.min(1, (t - t0)/dur), e = 1 - Math.pow(1 - u, 4);
+      el.textContent = fmt(ini + (fin - ini)*e); if (u < 1 && el.isConnected) requestAnimationFrame(paso); };
+    el.textContent = fmt(ini); requestAnimationFrame(paso);
+  });
+}
+/* Avisos breves: confirman que algo ha terminado y desaparecen solos */
+function aviso(texto, tipo = "ok"){
+  const cont = $("avisos"); if (!cont) return;
+  while (cont.children.length >= 3) cont.firstElementChild.remove();
+  const d = document.createElement("div"); d.className = "aviso " + tipo;
+  d.innerHTML = `<span class="ic">${tipo === "err" ? "✕" : "✓"}</span><span>${esc(texto)}</span>`;
+  cont.appendChild(d);
+  setTimeout(() => { d.classList.add("sale"); setTimeout(() => d.remove(), 300); }, tipo === "err" ? 6000 : 3800);
+}
+/* Sello de verificación: comparación de la web con el motor de referencia en Python */
+function abrirVerificacion(){
+  const v = VERIF || {comparacion: [], notas: []};
+  $("dlg-title").innerHTML = `<div class="eyebrow">Verificación · ${esc(v.fecha || "")}</div><h2>La web reproduce el motor de Python</h2>`;
+  $("dlg-body").innerHTML = `
+   <p>Cada cartera de prueba se ha valorado dos veces, con esta web y con el motor de referencia en Python (<span class="mono">scripts/motor.py</span>). La columna «Diferencia» es la diferencia relativa entre ambos.</p>
+   <div class="tablewrap"><table><thead><tr><th>Cartera</th><th>Magnitud</th><th class="n">Web</th><th class="n">Python</th><th class="n">Diferencia</th></tr></thead><tbody>
+   ${v.comparacion.map(c => `<tr><td class="mono">${esc(c.cartera)}</td><td>${esc(c.magnitud)}</td><td class="n">${esc(c.web)}</td><td class="n">${esc(c.python)}</td><td class="n"><span class="pill ok">${esc(c.dif)}</span></td></tr>`).join("")}
+   </tbody></table></div>
+   ${v.notas.map(n => `<p class="note">${esc(n)}</p>`).join("")}
+   <p class="muted" style="font-size:.86rem">Las fórmulas, convenios y comprobaciones completas están en el dosier técnico (<span class="mono">DOSIER_TECNICO_Obligaciones_Agregadas.pdf</span>, incluido junto a la herramienta).</p>`;
+  accesible($("dlg-body"));
+  const dl = $("dlg"); if (!dl.open){ if (dl.showModal) dl.showModal(); else dl.setAttribute("open", ""); }
+}
+function miniCampana(a, z){
+  const W = 230, H = 62, lo = a.E - 4*a.sd, hi = a.E + 4*a.sd, X = v => 4 + (v-lo)/(hi-lo)*(W-8), Y = d => H - 6 - d*(H-14);
+  let d = "", cola = `M${X(a.E+z*a.sd)},${Y(0)}`;
+  for (let k = 0; k <= 80; k++){ const x = lo + (hi-lo)*k/80, y = Math.exp(-(((x-a.E)/a.sd)**2)/2); d += (k ? "L" : "M") + X(x) + "," + Y(y); if (x >= a.E+z*a.sd) cola += `L${X(x)},${Y(y)}`; }
+  cola += `L${X(hi)},${Y(0)}Z`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Campana de la obligación agregada"><path d="${cola}" style="fill:var(--death);fill-opacity:.35"/><path d="${d}" fill="none" style="stroke:var(--accent)" stroke-width="1.6"/>
+   <line x1="${X(a.E)}" x2="${X(a.E)}" y1="6" y2="${H-6}" style="stroke:var(--ink-soft)" stroke-dasharray="2 2"/><line x1="4" x2="${W-4}" y1="${H-6}" y2="${H-6}" style="stroke:var(--line-strong)"/></svg>`;
+}
+const VIEWS = {}, AFTER = {};
+const sinDatos = () => `<div class="panel"><p>No hay contratos válidos que valorar. Revisa la pestaña <b>Revisión</b>.</p></div>`;
+
+/* ---------- Datos */
+VIEWS.datos = () => `
+<div class="grid g2">
+ <div class="panel">
+  <h2>Cartera</h2>
+  <p class="muted">Un fichero CSV (separado por «;», «,» o tabulador) o Excel con una fila por contrato. Las columnas están en la pestaña <b>Bases técnicas</b> y en el dosier, cap. 13.</p>
+  <div class="drop" id="drop"><p><b>Arrastra aquí el fichero</b> o elígelo:</p><input type="file" id="file" accept=".csv,.txt,.xlsx,.xls" aria-label="Elegir fichero de cartera (CSV o Excel)"></div>
+  <h3>Carteras de prueba (ficticias)</h3>
+  <div class="btns">${MUESTRAS.map(([f, n]) => `<button class="btn sec" data-muestra="${f}">${esc(n)}</button>`).join("")}</div>
+  ${mas("Qué cartera probar primero", `<p class="note">Orden recomendado: la mini reproduce ejercicios resueltos del dosier (cap. 15); la de errores prueba la revisión; la grande es la cartera de trabajo. Si un botón no abre su cartera, arrastra el fichero desde la carpeta <span class="mono">datos/</span> de la herramienta (CSV o Excel).</p>`)}
+ </div>
+ <div class="panel">
+  <h2>Cartera cargada</h2>
+  ${S.filas && S.val ? `<div class="kv"><div><span>Fichero</span><span>${esc(S.nombre)}</span></div><div><span>Filas leídas</span><span>${fmt0(S.filas.length)}</span></div>
+   <div><span>Contratos valorados</span><span>${fmt0(S.val.val.length)}</span></div><div><span>Columnas</span><span>${Object.keys(S.filas[0]||{}).length}</span></div></div>
+   ${mas("Primeras filas del fichero", `<div class="tablewrap scroll"><table><thead><tr>${Object.keys(S.filas[0]).map(k => `<th>${esc(k)}</th>`).join("")}</tr></thead>
+   <tbody>${S.filas.slice(0, 8).map(r => `<tr>${Object.keys(S.filas[0]).map(k => `<td class="mono">${esc(r[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`, false, "8 filas")}` : `<p class="muted">Todavía no hay cartera.</p>`}
+ </div>
+</div>`;
+AFTER.datos = () => {
+  const d = $("drop"), fi = $("file");
+  fi.onchange = () => fi.files[0] && cargarFichero(fi.files[0]);
+  d.ondragover = e => { e.preventDefault(); d.classList.add("over"); };
+  d.ondragleave = () => d.classList.remove("over");
+  d.ondrop = e => { e.preventDefault(); d.classList.remove("over"); if (e.dataTransfer.files[0]) cargarFichero(e.dataTransfer.files[0]); };
+  document.querySelectorAll("[data-muestra]").forEach(b => b.onclick = () => cargarMuestra(b.dataset.muestra));
+};
+
+/* ---------- Revisión */
+VIEWS.revision = () => {
+  const v = S.val, inc = v.inc;
+  const filasCon = niv => new Set(inc.filter(i => i[3] === niv).map(i => i[0])).size;
+  const porCod = {}; for (const i of inc) porCod[i[2]] = (porCod[i[2]] || 0) + 1;
+  const reg = Object.fromEntries(REGLAS.map(r => [r[0], r]));
+  const lista = inc.filter(i => S.ui.nivel === "todos" || i[3] === S.ui.nivel);
+  const cls = n => n === "error" ? "err" : n === "advertencia" ? "warn" : "nv";
+  return `
+<div class="kpis kpis-3">
+ <div class="kpi ok"><span class="l">Contratos valorados</span><span class="v">${fmt0(v.val.length)}</span><span class="s">de ${fmt0(S.filas.length)} filas leídas</span></div>
+ <div class="kpi err"><span class="l">Filas con error ${ayuda("revision")}</span><span class="v">${fmt0(filasCon("error"))}</span><span class="s">excluidas</span></div>
+ <div class="kpi grupo"><span class="l">Resto de la revisión</span><div class="kv">
+  <div><span>Filas leídas</span><span>${fmt0(S.filas.length)}</span></div>
+  <div><span>Personas distintas</span><span>${fmt0(new Set(v.val.map(c => c.pid)).size)}</span></div>
+  <div><span>No vigentes (no se valoran)</span><span>${fmt0(filasCon("no vigente"))}</span></div>
+  <div><span>Con advertencias (se valoran)</span><span>${fmt0(filasCon("advertencia"))}</span></div></div></div>
+</div>
+<div class="grid g2">
+ <div class="panel"><h2>Incidencias por regla ${ayuda("revision")}</h2>
+  ${Object.keys(porCod).length ? `<div class="tablewrap"><table><thead><tr><th>Código</th><th>Nivel</th><th>Regla</th><th class="n">Filas</th></tr></thead><tbody>
+  ${Object.keys(porCod).sort().map(k => `<tr><td class="mono">${k}</td><td><span class="pill ${cls(reg[k]?.[1]?.toLowerCase())}">${esc(reg[k]?.[1] || "")}</span></td><td>${esc(reg[k]?.[2] || "")}</td><td class="n">${porCod[k]}</td></tr>`).join("")}
+  </tbody></table></div>` : `<p><span class="pill ok">Sin incidencias</span> Todas las filas superan la revisión.</p>`}
+  ${mas("Reglas por defecto aplicadas", `<div class="kv"><div><span>Tabla según modalidad (campo vacío)</span><span>${fmt0(v.defectos.tabla)}</span></div>
+  <div><span>Interés global (campo vacío)</span><span>${fmt0(v.defectos.interes)}</span></div>
+  <div><span>Prima calculada por equivalencia</span><span>${fmt0(v.defectos.prima)}</span></div></div>
+  <p class="note">No son incidencias: son las reglas del diccionario de datos cuando un campo opcional viene vacío.</p>`, false, `${fmt0(v.defectos.tabla + v.defectos.interes + v.defectos.prima)} aplicaciones`)}
+ </div>
+ <div class="panel"><div class="ctl" style="justify-content:space-between"><h2>Lista de incidencias</h2>
+ <label>Nivel<select id="f-nivel">${["todos","error","no vigente","advertencia"].map(n => `<option ${S.ui.nivel === n ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
+ <div class="tablewrap scroll" style="max-height:420px"><table><thead><tr><th class="n">Fila</th><th>Contrato</th><th>Código</th><th>Nivel</th><th>Detalle</th></tr></thead><tbody>
+ ${lista.slice(0, 1500).map(i => `<tr><td class="n">${i[0]}</td><td class="mono">${esc(i[1])}</td><td class="mono">${i[2]}</td><td><span class="pill ${cls(i[3])}">${i[3]}</span></td><td>${esc(i[4])}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Ninguna.</td></tr>`}
+ </tbody></table></div>${lista.length > 1500 ? `<p class="note">Se muestran 1.500 de ${fmt0(lista.length)}.</p>` : ""}</div>
+</div>`;
+};
+AFTER.revision = () => { const s = $("f-nivel"); if (s) s.onchange = () => { S.ui.nivel = s.value; render(); }; };
+
+/* ---------- 1 · Resumen */
+VIEWS.resumen = () => {
+  if (!S.res) return sinDatos();
+  const r = S.res, a = ACT(), p = P(), cs = S.val.val;
+  const porI = {}, porT = {}; let riesgo = 0;
+  for (const c of cs){ const k = pct(c.i, 2); porI[k] = (porI[k] || 0) + 1; const t = r.R.tabla[c.idx]; porT[t] = (porT[t] || 0) + 1; if (RIESGO.has(c.mod)) riesgo++; }
+  const vN = p.v === "L" ? "L (neta de primas)" : "B (prestaciones brutas)";
+  const z = normPpf(p.alfa), varN = a.E + z*a.sd, [cl] = calidad(a);
+  const sujeto = p.v === "L" ? "la obligación neta no superará" : "las prestaciones no superarán";
+  const matiz = cl === "err" ? " Con tan pocas cabezas efectivas la aproximación normal es débil, así que conviene confirmar la cifra en Monte Carlo."
+    : cl === "warn" ? " En las colas conviene contrastarla con la Normal Power o con el Monte Carlo." : "";
+  return `
+<div class="cifra">
+ <div class="cifra-txt">
+ <div class="cifra-l">E[O] · valor esperado de la variable ${vN} ${ayuda("obligacion")}</div>
+ <div class="cifra-v" data-cuenta="${a.E}">${eur(a.E)}</div>
+ <p class="cifra-frase">Con un ${pct(p.alfa, 1)} de confianza, ${sujeto} <b class="nw">${eur(varN)}</b>. Cubrir esa desviación exige <b class="nw">${eur(z*a.sd)}</b> de capital por encima de la provisión.${matiz}</p>
+ </div>
+ <figure class="cifra-campana">${miniCampana(a, z)}<figcaption><span><i class="ln"></i>E[O]</span><span><i class="cola"></i>Por encima del VaR ${pct(p.alfa, 1)}</span></figcaption></figure>
+</div>
+<div class="kpis kpis-3">
+ <div class="kpi"><span class="l">Desviación típica σ ${ayuda("cv_lgn")}</span><span class="v" data-cuenta="${a.sd}">${eur(a.sd)}</span><span class="s">CV = ${pct(a.sd/a.E, 3)}</span></div>
+ <div class="kpi"><span class="l">VaR ${pct(p.alfa, 1)} ${ayuda("var")}</span><span class="v" data-cuenta="${varN}">${eur(varN)}</span><span class="s">SCR = VaR − E = ${eur(z*a.sd)}</span></div>
+ <div class="kpi grupo"><span class="l">Forma de la distribución y tamaño</span><div class="kv">
+  <div><span>Varianza (€²)</span><span>${a.var.toExponential(4).replace(".", ",")}</span></div>
+  <div><span>Asimetría γ₁ ${ayuda("asimetria")}</span><span>${fmt4(a.g1)}</span></div>
+  <div><span>Exceso de curtosis</span><span>${fmt4(a.g2exc)}</span></div>
+  <div><span>Personas · contratos ${ayuda("dependencia")}</span><span>${fmt0(r.tot.personas)} · ${fmt0(cs.length)}</span></div></div>
+  <span class="s">En una normal, γ₁ y la curtosis valen 0. Las personas son vidas independientes.</span></div>
+</div>
+<div class="grid g2">
+ <div class="panel"><h2>Desglose del valor esperado ${ayuda("desglose")}</h2>
+  <div class="formula">E[O] = E[B] + E[G] − E[I] = ${eur(r.tot.EB)} + ${eur(r.tot.EG)} − ${eur(r.tot.EI)} = ${eur(r.tot.EL)}</div>
+  <div class="kv" style="margin-top:10px">
+   <div><span>E[B] prestaciones</span><span>${eur2(r.tot.EB)}</span></div><div><span>E[G] gastos de gestión</span><span>${eur2(r.tot.EG)}</span></div>
+   <div><span>E[I] primas pendientes</span><span>${eur2(r.tot.EI)}</span></div><div><span>E[L] obligación neta</span><span>${eur2(r.L.E)}</span></div>
+   <div><span>σ(L)</span><span>${eur2(r.L.sd)}</span></div><div><span>σ(B)</span><span>${eur2(r.B.sd)}</span></div>
+   <div><span>E[O] por persona</span><span>${eur2(a.E/r.tot.personas)}</span></div><div><span>σ por persona (si fueran iguales)</span><span>${eur2(a.sd/Math.sqrt(r.tot.personas))}</span></div>
+  </div>
+  <p class="note">L = B + G − I es la reserva aleatoria con gastos (yLⁱx; dosier, cap. 2.3); su esperanza es la provisión de inventario. B solo cuenta las prestaciones.</p>
+ </div>
+ <div class="panel"><h2>Bases aplicadas ${ayuda("tablas")}</h2>
+  <div class="kv"><div><span>Fecha de valoración</span><span>${p.fval.split("-").reverse().join("/")}</span></div>
+   <div><span>Base biométrica</span><span>${esc($("p-base").selectedOptions[0].text)}</span></div>
+   <div><span>Ramo: riesgo / supervivencia</span><span>${fmt0(riesgo)} / ${fmt0(cs.length-riesgo)}</span></div>
+   <div><span>Pago de capitales de fallecimiento</span><span>final del año</span></div></div>
+  ${mas("Tipos de interés técnico", `<div class="legend">${Object.entries(porI).sort().map(([k, n]) => `<span><b class="mono">${k}</b> · ${fmt0(n)} contratos</span>`).join("")}</div>`, false, `${Object.keys(porI).length} tipos`)}
+  ${mas("Tablas de mortalidad usadas", `<div class="legend">${Object.entries(porT).sort((a, b) => b[1]-a[1]).map(([k, n]) => `<span><b class="mono">${k}</b> · ${fmt0(n)}</span>`).join("")}</div>`, false, `${Object.keys(porT).length} tablas`)}
+ </div>
+</div>`;
+};
+
+/* ---------- 2 · Distribución */
+function calidad(a){
+  const be = a.be, g = Math.abs(a.g1);
+  if (be < 0.02 && g < 0.1) return ["ok", "Buena", "La normal describe bien la cartera, también en las colas."];
+  if (be < 0.05 && g < 0.3) return ["warn", "Aceptable", "La normal sirve para el centro; en las colas conviene la Normal Power o el Monte Carlo."];
+  return ["err", "Débil", "Pocas cabezas efectivas o mucha asimetría: usa el Monte Carlo para cuantiles y SCR."];
+}
+VIEWS.distribucion = () => {
+  if (!S.res) return sinDatos();
+  const a = ACT(), [cl, et, tx] = calidad(a), p = P();
+  const qs = [0.005, 0.05, 0.25, 0.5, 0.75, 0.95, 0.99, 0.995];
+  const z = normPpf(p.alfa), varN = a.E + z*a.sd;
+  return `
+<div class="panel"><h2>Distribución aproximada: O ≈ N(E[O], Var(O)) ${ayuda("tcl")}</h2>
+ <div class="split">
+  <div>${chartDensidad({E: a.E, sd: a.sd, W: 620, H: 210, shade: [a.E-1.96*a.sd, a.E+1.96*a.sd], marks: [{x: a.E, label: "E[O]"}, {x: varN, label: `VaR ${pct(p.alfa,1)}`, cls: "s-death", dash: "4 3"}]})}
+   <p class="muted" style="font-size:.84rem;margin:.2rem 0 0">Banda sombreada: intervalo del 95 %, ${eur(a.E-1.96*a.sd)} – ${eur(a.E+1.96*a.sd)}.</p></div>
+  <div><h3 style="margin-top:0">Calidad de la estimación</h3>
+   <div class="sema"><span class="badge ${cl}">${et}</span><span style="font-size:.86rem">${tx}</span></div>
+   <div class="kv" style="margin-top:10px;grid-template-columns:1fr">
+    <div><span>Cota de Berry–Esseen ${ayuda("berry")}</span><span>${fmt4(a.be)}</span></div>
+    <div><span>Asimetría γ₁ · exceso de curtosis ${ayuda("asimetria")}</span><span>${fmt4(a.g1)} · ${fmt4(a.g2exc)}</span></div>
+    <div><span>Cabezas efectivas N<sub>ef</sub> ${ayuda("neff")}</span><span>${fmt0(a.Neff)}</span></div>
+    <div><span>Precisión al 95 % (±1,96·CV) ${ayuda("cv_lgn")}</span><span>± ${pct(1.96*a.sd/a.E, 2)}</span></div>
+   </div></div>
+ </div>
+ ${mas("Por qué una normal", `<p class="note">Las personas son independientes, así que por el teorema central del límite la suma se aproxima por una normal (dosier, caps. 2.4 y 6). Ley de los grandes números: con N contratos iguales, CV(O) = CV(L)/√N; aquí N<sub>ef</sub> hace el papel de N. Criterio del semáforo: buena si la cota de Berry–Esseen &lt; 0,02 y |γ₁| &lt; 0,1; aceptable si &lt; 0,05 y &lt; 0,3 (dosier, cap. 6.3).</p>`)}
+ ${mas("Más indicadores de calidad", `<div class="kv">
+   <div><span>Mayor cuota de una persona en la varianza</span><span>${pct(a.maxShare)}</span></div>
+   <div><span>Coeficiente de variación σ/E</span><span>${pct(a.sd/a.E, 3)}</span></div>
+   <div><span>Varianza</span><span>${a.var.toExponential(4).replace(".", ",")}</span></div>
+   <div><span>Desviación típica</span><span>${eur(a.sd)}</span></div></div>`)}
+ ${mas(`Cuantiles (normal y Normal Power) ${ayuda("np")}`, `<div class="tablewrap"><table><thead><tr><th>Probabilidad</th><th class="n">Normal</th><th class="n">Normal Power</th></tr></thead><tbody>
+  ${qs.map(q => { const z = normPpf(q); return `<tr><td>${pct(q, 1)}</td><td class="n">${eur(a.E+z*a.sd)}</td><td class="n">${eur(a.E+a.sd*(z+a.g1/6*(z*z-1)))}</td></tr>`; }).join("")}
+  </tbody></table></div>
+  <p class="note">Normal Power: E + σ(z + γ₁(z² − 1)/6). Corrige la normal con la asimetría exacta de la cartera.</p>`, false, "8 niveles")}
+</div>`;
+};
+
+/* ---------- 3 · Composición */
+const GRUPOS = {mod: "Modalidad", ramo: "Ramo", tabla: "Tabla", sexo: "Sexo", edad: "Tramo de edad"};
+function grupoDe(c){
+  switch (S.ui.grp){
+    case "mod": return c.mod; case "ramo": return RIESGO.has(c.mod) ? "Riesgo" : "Supervivencia";
+    case "tabla": return S.res.R.tabla[c.idx]; case "sexo": return c.sexo === "H" ? "Hombres" : "Mujeres";
+    case "edad": return c.xv < 30 ? "< 30" : c.xv < 45 ? "30-44" : c.xv < 60 ? "45-59" : c.xv < 75 ? "60-74" : "≥ 75";
+  }
+}
+VIEWS.composicion = () => {
+  if (!S.res) return sinDatos();
+  const r = S.res, a = ACT(), vB = P().v === "B", cs = S.val.val, G = {};
+  for (const c of cs){ const k = grupoDe(c), g = G[k] ||= {n:0, pers:new Set(), C:0, E:0, cov:0};
+    g.n++; g.pers.add(c.pid); g.C += c.C; g.E += vB ? r.R.EBm[c.idx] : r.R.EL[c.idx]; g.cov += vB ? r.R.covB[c.idx] : r.R.cov[c.idx]; }
+  const ks = Object.keys(G).sort((x, y) => G[y].cov - G[x].cov);
+  const sa = k => S.ui.grp === "mod" && r.mods[k] ? Math.sqrt(Math.max(0, vB ? r.mods[k].var_saB : r.mods[k].var_sa)) : NaN;
+  const sumSA = ks.reduce((s, k) => s + (sa(k) || 0), 0);
+  const col = k => "c" + (1 + ks.indexOf(k) % 7);
+  const barra = (f, tit) => `<div class="rowlabel">${tit}</div><div class="bar100" role="img" aria-label="${esc(tit + ": " + ks.map(k => (MODS[k] || k) + " " + nf(1).format(Math.max(0, f(k))*100) + " %").join(", "))}">${ks.map(k => { const w = Math.max(0, f(k))*100; return w > 0 ? `<div class="bg-${col(k)}" style="width:${w}%" title="${esc(k)}: ${nf(1).format(w)} %"></div>` : ""; }).join("")}</div>`;
+  return `
+<div class="panel"><div class="ctl" style="justify-content:space-between"><h2>Subcarteras y su peso en la cartera agregada ${ayuda("euler")}</h2>
+ <label>Agrupar por<select id="f-grp">${Object.entries(GRUPOS).map(([k, n]) => `<option value="${k}" ${S.ui.grp === k ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
+ ${barra(k => G[k].n/cs.length, "Peso en número de contratos")}
+ ${barra(k => G[k].E/a.E, "Peso en el valor esperado E[O]")}
+ ${barra(k => G[k].cov/a.var, "Peso en el riesgo (aportación de Euler a σ)")}
+ <div class="legend" style="margin-top:8px">${ks.map(k => `<span><i class="bg-${col(k)}"></i>${esc(MODS[k] || k)}</span>`).join("")}</div>
+ <div class="tablewrap" style="margin-top:18px"><table><thead><tr><th>${GRUPOS[S.ui.grp]}</th><th class="n">Contratos</th><th class="n">Personas</th><th class="n">Capitales</th><th class="n">E</th><th class="n">% de E</th>
+ <th class="n">σ aislada</th><th class="n">CV aislado</th><th class="n">Aportación a σ (Euler)</th><th class="n">% de σ</th></tr></thead><tbody>
+ ${ks.map(k => { const g = G[k], s = sa(k); return `<tr><td>${esc(MODS[k] || k)}</td><td class="n">${fmt0(g.n)}</td><td class="n">${fmt0(g.pers.size)}</td><td class="n">${eur(g.C)}</td><td class="n">${eur(g.E)}</td><td class="n">${pct(g.E/a.E,1)}</td>
+  <td class="n">${isNaN(s) ? "—" : eur(s)}</td><td class="n">${isNaN(s) ? "—" : pct(s/Math.abs(g.E),2)}</td><td class="n">${eur(g.cov/a.sd)}</td><td class="n">${pct(g.cov/a.var,1)}</td></tr>`; }).join("")}
+ <tr><td><b>Total</b></td><td class="n"><b>${fmt0(cs.length)}</b></td><td class="n"><b>${fmt0(r.tot.personas)}</b></td><td class="n"><b>${eur(cs.reduce((s, c) => s + c.C, 0))}</b></td><td class="n"><b>${eur(a.E)}</b></td><td class="n">100 %</td>
+ <td class="n">${S.ui.grp === "mod" ? `<b>Σ ${eur(sumSA)}</b>` : "—"}</td><td class="n">${pct(a.sd/a.E,2)}</td><td class="n"><b>${eur(a.sd)}</b></td><td class="n">100 %</td></tr>
+ </tbody></table></div>
+ ${S.ui.grp === "mod" ? `<p class="sema" style="margin-top:10px">Efecto diversificación entre modalidades ${ayuda("diversif")}: <b>${pct(1 - a.sd/sumSA, 1)}</b></p>` : ""}
+ ${mas("Cómo leer esta tabla", S.ui.grp === "mod" ? `<p class="note">Diversificación = 1 − σ/Σσ<sub>aislada</sub>. La σ aislada es la de la subcartera sola (agregando por persona). Las aportaciones de Euler, Cov(L<sub>c</sub>, O)/σ, suman exactamente σ; una aportación negativa compensa a otros contratos de la misma persona.</p>` :
+  `<p class="note">La σ aislada se calcula solo por modalidad. Las aportaciones de Euler suman exactamente σ.</p>`)}
+</div>`;
+};
+AFTER.composicion = () => { const s = $("f-grp"); if (s) s.onchange = () => { S.ui.grp = s.value; render(); }; };
+
+/* ---------- 4 · Flujos ALM */
+function flujosAnuales(H){
+  const out = {F: new Float64Array(H), S: new Float64Array(H), R: new Float64Array(H), G: new Float64Array(H), P: new Float64Array(H)};
+  let dur = {num:0, den:0, numI:0, denI:0, pv:0};
+  for (const fo of S.res.flujos.values()){
+    const v = 1/(1+fo.i);
+    for (const t of TIPOS){ const a = fo[t];
+      for (let t12 = 0; t12 < NT; t12++){ const e = a[t12]; if (!e) continue;
+        const k = t === "F" ? t12/12 - 1 : Math.floor(t12/12); if (k >= 0 && k < H) out[t][k] += t === "P" ? -e : e;
+        const tau = t12/12, d = e*Math.pow(v, tau); dur.pv += d;
+        if (t === "P"){ dur.numI += -d*tau; dur.denI += -d; } else { dur.num += d*tau; dur.den += d; } } } }
+  return {out, dur};
+}
+VIEWS.flujos = () => {
+  if (!S.res) return sinDatos();
+  const H = S.ui.hFlujos, {out, dur} = flujosAnuales(H), lab = [...Array(H)].map((_, k) => String(k+1));
+  const net = lab.map((_, k) => out.F[k] + out.S[k] + out.R[k] + out.G[k] - out.P[k]);
+  const DO = dur.num/dur.den, DI = dur.denI ? dur.numI/dur.denI : 0;
+  return `
+<div class="panel"><div class="ctl" style="justify-content:space-between"><div><h2>Prestaciones y primas esperadas por año ${ayuda("flujos")}</h2>
+ <p class="muted" style="margin-bottom:0">Importes esperados sin descontar: arriba salidas, abajo primas, la línea es el flujo neto.</p></div>
+ <label>Horizonte<select id="f-hf">${[10,20,30,50,80,121].map(h => `<option ${h === H ? "selected" : ""} value="${h}">${h === 121 ? "Todo" : h + " años"}</option>`).join("")}</select></label></div>
+ ${chartBarras({labels: lab, pos: [{name:"Fallecimiento", cls:"f-death", v: out.F}, {name:"Capitales de supervivencia", cls:"f-surv", v: out.S}, {name:"Rentas", cls:"f-annuity", v: out.R}, {name:"Gastos", cls:"f-expense", v: out.G}],
+   neg: [{name:"Primas", cls:"f-premium", v: out.P}], line: {name:"Flujo neto", v: net}, ylab: "Año desde la valoración"})}
+ <div class="legend"><span><i class="bg-c2" style="background:var(--death)"></i>Fallecimiento</span><span><i style="background:var(--surv)"></i>Capitales de supervivencia</span><span><i style="background:var(--annuity)"></i>Rentas</span><span><i style="background:var(--expense)"></i>Gastos</span><span><i style="background:var(--premium)"></i>Primas (entradas)</span><span><i style="background:var(--net)"></i>Flujo neto</span></div>
+ ${mas("Convenio de los años", `<p class="note">Año t: pagos de supervivencia, rentas, gastos y primas con τ ∈ [t−1, t), y capitales de fallecimiento pagados en τ = t (fallecimientos del año t). Importes sin descontar, ponderados por la probabilidad de que se paguen.</p>`)}
+ ${mas("Tabla de flujos año a año", `<div class="tablewrap scroll"><table><thead><tr><th class="n">Año</th><th class="n">Fallec.</th><th class="n">Superv.</th><th class="n">Rentas</th><th class="n">Gastos</th><th class="n">Primas</th><th class="n">Neto</th></tr></thead><tbody>
+  ${lab.map((l, k) => `<tr><td class="n">${l}</td><td class="n">${fmt0(out.F[k])}</td><td class="n">${fmt0(out.S[k])}</td><td class="n">${fmt0(out.R[k])}</td><td class="n">${fmt0(out.G[k])}</td><td class="n">${fmt0(out.P[k])}</td><td class="n">${fmt0(net[k])}</td></tr>`).join("")}
+ </tbody></table></div>`, false, `${H} años`)}
+ <h3>Duraciones (ALM) ${ayuda("duracion")}</h3>
+  <div class="kv"><div><span>Duración de Macaulay de las salidas (B + G)</span><span>${fmt2(DO)} años</span></div>
+  <div><span>Duración de las entradas (primas)</span><span>${DI ? fmt2(DI) + " años" : "—"}</span></div>
+  <div><span>VA salidas</span><span>${eur(dur.den)}</span></div><div><span>VA entradas</span><span>${eur(dur.denI)}</span></div>
+  <div><span>Comprobación Σ vᵗ·FE = E[L]</span><span>${eur(dur.pv)}</span></div></div>
+  ${mas("Para qué sirven", `<p class="note">El hueco entre la duración de salidas y entradas, junto con la sensibilidad a ±100 pb de la pestaña Escenarios, resume el riesgo de tipo de interés de la cartera.</p>`)}
+</div>`;
+};
+AFTER.flujos = () => { const s = $("f-hf"); if (s) s.onchange = () => { S.ui.hFlujos = +s.value; render(); }; };
+
+/* ---------- 5 · Contratos */
+const COLS = [["id","Contrato"],["pid","Persona"],["mod","Modalidad"],["sexo","Sexo"],["xv","x'"],["y","y"],["C","Capital"],["tabla","Tabla"],["i","i"],["prima","Prima anual"],
+  ["EB","E[B]"],["EI","E[I]"],["E","E[L o B]"],["sd","σ aislada"],["covpct","% de σ"]];
+function valorCol(c, k){
+  const r = S.res.R, vB = P().v === "B", a = ACT();
+  switch (k){ case "tabla": return r.tabla[c.idx]; case "i": return c.i; case "prima": return S.res.primas[c.idx];
+    case "EB": return r.EB[c.idx]; case "EI": return r.EI[c.idx]; case "E": return vB ? r.EBm[c.idx] : r.EL[c.idx];
+    case "sd": return vB ? r.sdB[c.idx] : r.sdL[c.idx]; case "covpct": return (vB ? r.covB[c.idx] : r.cov[c.idx])/a.var; default: return c[k]; }
+}
+VIEWS.contratos = () => {
+  if (!S.res) return sinDatos();
+  const q = S.ui.filtro.toLowerCase(), fm = S.ui.fmod;
+  let L = S.val.val.filter(c => (!fm || c.mod === fm) && (!q || c.id.toLowerCase().includes(q) || c.pid.toLowerCase().includes(q)));
+  const [ok, od] = S.ui.orden; L.sort((x, y) => { const a = valorCol(x, ok), b = valorCol(y, ok); return (a > b ? 1 : a < b ? -1 : 0)*od; });
+  const PG = 50, np = Math.max(1, Math.ceil(L.length/PG)); S.ui.pag = Math.min(S.ui.pag, np-1);
+  const pag = L.slice(S.ui.pag*PG, S.ui.pag*PG + PG);
+  const fmtC = (c, k) => { const v = valorCol(c, k);
+    switch (k){ case "mod": return esc(v); case "i": return pct(v, 2); case "covpct": return pct(v, 3); case "C": case "prima": case "EB": case "EI": case "E": case "sd": return fmt0(v); default: return esc(v); } };
+  const num = new Set(["xv","y","C","i","prima","EB","EI","E","sd","covpct"]);
+  return `
+<div class="panel"><div class="ctl" style="justify-content:space-between"><h2>Todos los contratos (${fmt0(L.length)})</h2>
+ <div class="ctl"><label>Buscar contrato o persona<input id="f-q" value="${esc(S.ui.filtro)}" placeholder="C0000123"></label>
+ <label>Modalidad<select id="f-mod"><option value="">Todas</option>${Object.entries(MODS).map(([k, n]) => `<option value="${k}" ${fm === k ? "selected" : ""}>${n}</option>`).join("")}</select></label></div></div>
+ <p class="muted" style="font-size:.84rem">«% de σ» es la aportación de Euler del contrato ${ayuda("euler")}; todas suman 100 %. Haz clic en una cabecera para ordenar.</p>
+ <div class="tablewrap"><table><thead><tr>${COLS.map(([k, n]) => `<th class="sort ${num.has(k) ? "n" : ""}" data-sort="${k}" aria-sort="${ok === k ? (od > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="th-btn">${n}<span aria-hidden="true">${ok === k ? (od > 0 ? " ▲" : " ▼") : ""}</span></button></th>`).join("")}<th><span class="sr-only">Acciones</span></th></tr></thead><tbody>
+ ${pag.map(c => `<tr>${COLS.map(([k]) => `<td class="${num.has(k) ? "n" : k === "id" || k === "pid" || k === "tabla" ? "mono" : ""}">${fmtC(c, k)}</td>`).join("")}<td><button class="btn sec" data-abrir="${c.idx}" aria-label="Abrir el contrato ${esc(c.id)}">Abrir</button></td></tr>`).join("")}
+ </tbody></table></div>
+ <div class="pager"><button class="btn sec" id="pg-prev" ${S.ui.pag === 0 ? "disabled" : ""}>Anterior</button><span>Página ${S.ui.pag+1} de ${np}</span><button class="btn sec" id="pg-next" ${S.ui.pag >= np-1 ? "disabled" : ""}>Siguiente</button></div>
+</div>`;
+};
+AFTER.contratos = () => {
+  const q = $("f-q"); if (!q) return;
+  q.oninput = () => { S.ui.filtro = q.value; S.ui.pag = 0; const pos = q.selectionStart; render(); const n = $("f-q"); n.focus(); n.setSelectionRange(pos, pos); };
+  $("f-mod").onchange = e => { S.ui.fmod = e.target.value; S.ui.pag = 0; render(); };
+  document.querySelectorAll("[data-sort]").forEach(th => th.onclick = () => { const k = th.dataset.sort; S.ui.orden = [k, S.ui.orden[0] === k ? -S.ui.orden[1] : -1]; render(); });
+  document.querySelectorAll("[data-abrir]").forEach(b => b.onclick = () => abrir(+b.dataset.abrir));
+  $("pg-prev").onclick = () => { S.ui.pag--; render(); }; $("pg-next").onclick = () => { S.ui.pag++; render(); };
+};
+function detalle(c){
+  const p = P(), tb = tablaEf(c, p.base), g = rejilla(c), qv = qvec(tb, c.sexo, c.xv, c.anio, {}), ley = new Ley(qv, g);
+  const V = vectores(c, S.res.primas[c.idx], c.y, qv, g, c.i, 0), e = esperanzas(c, V.sus, V.DB, ley, c.i);
+  const mL = momentos(ley.P, V.L), mB = momentos(ley.P, V.B);
+  const filas = []; const n = qv.length;
+  for (let k = 0; k < n; k++){
+    let pk = 0, sL = 0, mn = Infinity, mx = -Infinity;
+    for (let r = 0; r < g; r++){ const j = k*g + r; pk += ley.P[j]; sL += ley.P[j]*V.L[j]; mn = Math.min(mn, V.L[j]); mx = Math.max(mx, V.L[j]); }
+    if (pk > 1e-12) filas.push({k, edad: c.xv + k, p: pk, v: sL/pk, mn, mx});
+  }
+  const v = 1/(1+c.i), res = [];
+  const rest = Math.min(c.D - c.y, n);
+  for (let t = 0; t <= Math.min(rest, 80); t++){
+    let s = 0; for (const [t12, ev, tipo] of e.fl){ const tau = t12/12; if ((tipo === "F" && tau > t) || (tipo !== "F" && tau >= t)) s += (tipo === "P" ? ev : ev)*Math.pow(v, tau - t); }
+    const pv = ley.vivo(t*g); res.push({t, V: pv > 0 ? s/pv : 0});
+  }
+  return {tb, g, mL, mB, e, filas, res};
+}
+function abrir(idx){
+  const c = S.val.val[idx], d = detalle(c), r = S.res.R, a = ACT(), vB = P().v === "B";
+  const otros = S.val.val.filter(o => o.pid === c.pid && o.idx !== c.idx);
+  $("dlg-title").innerHTML = `<div class="eyebrow">${esc(MODS[c.mod])} · fila ${c.fila}</div><h2>${esc(c.id)} · <span class="mono" style="font-size:.95rem">${esc(simbolo(c))}</span></h2>`;
+  const pr = S.res.primas[idx];
+  $("dlg-body").innerHTML = `
+  <div class="grid g2">
+   <div><h3>Datos y bases ${ayuda("edades")}</h3><div class="kv">
+    <div><span>Persona</span><span>${esc(c.pid)} (${c.sexo === "H" ? "hombre" : "mujer"})</span></div><div><span>Nacimiento · emisión</span><span>${esc(c.fn)} · ${esc(c.fe)}</span></div>
+    <div><span>Edad de emisión x</span><span>${c.x}</span></div><div><span>Antigüedad y</span><span>${c.y}</span></div><div><span>Edad a la valoración x'</span><span>${c.xv}</span></div>
+    <div><span>Capital C</span><span>${eur2(c.C)}</span></div>${c.Csup != null ? `<div><span>Capital de supervivencia C'</span><span>${eur2(c.Csup)}</span></div>` : ""}
+    ${c.n ? `<div><span>Duración n</span><span>${c.n}</span></div>` : ""}${c.m ? `<div><span>Diferimiento m</span><span>${c.m}</span></div>` : ""}
+    ${c.mod === "RENTA" ? `<div><span>Renta</span><span>${c.tr} · m = ${c.mr} · reval. ${pct(c.rev,1)}</span></div>` : ""}
+    <div><span>Tabla</span><span>${esc(d.tb)}${c.tablaDef ? " (por defecto)" : ""}</span></div><div><span>Interés técnico</span><span>${pct(c.i,2)}${c.itDef ? " (global)" : ""}</span></div>
+    <div><span>Prima ${ayuda("prima_eq")}</span><span>${c.tp === "UNICA" ? "única (cobrada)" : eur2(pr) + "/año" + (c.P == null ? " (equivalencia)" : "")}</span></div>
+    ${c.tp === "PERIODICA" ? `<div><span>Pagos de prima</span><span>${c.npag >= INF ? "vitalicios" : c.npag + " años"} · ${c.mp}/año</span></div>` : ""}
+    ${c.Peq != null ? `<div><span>Prima de equivalencia</span><span>${eur2(c.Peq)}</span></div>` : ""}
+    <div><span>Gastos de gestión</span><span>${eur2(c.G)}/año</span></div><div><span>Rejilla</span><span>${d.g === 12 ? "mensual" : "anual"}</span></div>
+   </div></div>
+   <div><h3>Resultados ${ayuda("obligacion")}</h3><div class="kv">
+    <div><span>E[B] prestaciones</span><span>${eur2(d.e.EB)}</span></div><div><span>E[G] gastos</span><span>${eur2(d.e.EG)}</span></div>
+    <div><span>E[I] primas pendientes</span><span>${eur2(d.e.EI)}</span></div><div><span><b>yVⁱx = E[L]</b></span><span><b>${eur2(d.mL.E)}</b></span></div>
+    <div><span>σ(L)</span><span>${eur2(d.mL.sd)}</span></div><div><span>γ₁(L) · γ₂(L)</span><span>${fmt4(d.mL.g1)} · ${fmt4(d.mL.g2)}</span></div>
+    <div><span>E[B] · σ(B)</span><span>${eur2(d.mB.E)} · ${eur2(d.mB.sd)}</span></div>
+    <div><span>Cov(L<sub>c</sub>, O)</span><span>${(vB ? r.covB[idx] : r.cov[idx]).toExponential(4).replace(".", ",")}</span></div>
+    <div><span>Aportación a σ (Euler)</span><span>${eur2((vB ? r.covB[idx] : r.cov[idx])/a.sd)} · ${pct((vB ? r.covB[idx] : r.cov[idx])/a.var, 3)}</span></div>
+   </div>
+   ${otros.length ? `<h3>Otros contratos de la misma persona</h3><p>${otros.map(o => `<button class="btn sec" data-abrir2="${o.idx}">${esc(o.id)} · ${esc(MODS[o.mod])}</button>`).join(" ")}</p><p class="note">Dependen de la misma vida: su varianza conjunta no es la suma de varianzas.</p>` : ""}
+   </div>
+  </div>
+  <div class="grid g2">
+   <div><h3>Tabla de contingencia ${ayuda("contingencia")}</h3>
+    <p class="muted" style="font-size:.84rem;margin:0">${d.filas.length} años posibles de fallecimiento; la suma de P(K = k) es 1.</p>
+    ${mas("Ver la tabla de contingencia de yLⁱx", `<div class="tablewrap scroll"><table><thead><tr><th class="n">k</th><th class="n">Edad</th><th class="n">P(K = k)</th><th class="n">Valor de L si fallece ese año</th>${d.g === 12 ? `<th class="n">mín · máx en el año</th>` : ""}</tr></thead><tbody>
+    ${d.filas.map(f => `<tr><td class="n">${f.k}</td><td class="n">${f.edad}</td><td class="n">${f.p.toFixed(6).replace(".", ",")}</td><td class="n">${fmt2(f.v)}</td>${d.g === 12 ? `<td class="n">${fmt0(f.mn)} · ${fmt0(f.mx)}</td>` : ""}</tr>`).join("")}
+    </tbody></table></div>
+    <p class="note">${d.g === 12 ? "Con rejilla mensual, el valor es la media condicionada dentro del año." : "Las probabilidades suman 1; filas con valor 0 aportan 0 a los momentos."}</p>`)}</div>
+   <div><h3>Reserva prospectiva esperada si vive en t ${ayuda("reserva_t")}</h3>
+    ${d.res.length > 1 ? chartLinea({x: d.res.map(o => o.t), series: [{v: d.res.map(o => o.V), cls: "s-acc", area: true, name: "Reserva esperada si vive"}], H: 200, xlab: "años desde la valoración", vfmt: eur2, ymin: Math.min(0, ...d.res.map(o => o.V))}) : "<p class='muted'>Sin años futuros.</p>"}
+    ${mas("Valores año a año", `<div class="tablewrap scroll" style="max-height:200px"><table><thead><tr><th class="n">t</th><th class="n">Edad</th><th class="n">ₜ₊ᵧVⁱ</th></tr></thead><tbody>${d.res.slice(0, 40).map(o => `<tr><td class="n">${o.t}</td><td class="n">${c.xv+o.t}</td><td class="n">${fmt2(o.V)}</td></tr>`).join("")}</tbody></table></div>`)}
+   </div>
+  </div>`;
+  accesible($("dlg-body"));
+  document.querySelectorAll("[data-abrir2]").forEach(b => b.onclick = () => abrir(+b.dataset.abrir2));
+  const dl = $("dlg"); if (!dl.open){ if (dl.showModal) dl.showModal(); else dl.setAttribute("open", ""); }   // iOS < 15.4 no tiene showModal
+}
+
+/* ---------- 6 · Run-off */
+function runoff(H){
+  const R = new Float64Array(H+1), F = new Float64Array(H+1), Pr = new Float64Array(H+1), Sv = new Float64Array(H+1);
+  for (const fo of S.res.flujos.values()){
+    const v = 1/(1+fo.i);
+    for (const t of TIPOS){ const a = fo[t];
+      for (let t12 = 0; t12 < NT; t12++){ const e = a[t12]; if (!e) continue; const tau = t12/12;
+        for (let k = 0; k <= H && k <= tau; k++){ if ((t === "F" && tau > k) || (t !== "F" && tau >= k)) R[k] += e*Math.pow(v, tau-k); }
+        const yr = t === "F" ? tau - 1 : Math.floor(tau);
+        if (yr >= 0 && yr < H){ if (t === "P") Pr[yr+1] += -e; else if (t === "F") F[yr+1] += e; else Sv[yr+1] += e; } } } }
+  return {R, F, Pr, Sv};
+}
+VIEWS.runoff = () => {
+  if (!S.res) return sinDatos();
+  const H = S.ui.hRun, {R, F, Pr, Sv} = runoff(H), vig = S.res.vigor, x = [...Array(H+1)].map((_, k) => k);
+  return `
+<div class="panel"><div class="ctl" style="justify-content:space-between"><div><h2>Run-off de la cartera cerrada ${ayuda("runoff")}</h2>
+ <p class="muted" style="margin-bottom:0">Provisión esperada al final de cada año si no entra nueva producción. R(0) = E[L].</p></div>
+ <label>Horizonte<select id="f-hr">${[10,20,40,60,100].map(h => `<option ${h === H ? "selected" : ""}>${h}</option>`).join("")}</select></label></div>
+ <div class="grid g2"><div><h3>Provisión esperada R(t)</h3>${chartLinea({x, series: [{v: [...R], cls: "s-acc", area: true, name: "Provisión R(t)"}], W: 520, H: 240, xlab: "años desde la valoración", ymin: Math.min(0, ...R)})}</div>
+ <div><h3>Contratos en vigor esperados ${ayuda("vigor")}</h3>${chartLinea({x, series: [{v: x.map(k => vig[k] || 0), cls: "s-surv", name: "Contratos en vigor"}], W: 520, H: 240, xlab: "años desde la valoración", yfmt: v => fmt0(v), vfmt: fmt2})}</div></div>
+ ${mas("Tabla del run-off año a año", `<div class="tablewrap scroll" style="max-height:460px"><table><thead><tr><th class="n">t</th><th class="n">Contratos en vigor</th><th class="n">Fallecimiento pagado en t</th><th class="n">Superv., rentas y gastos en [t−1, t)</th><th class="n">Primas en [t−1, t)</th><th class="n">Provisión R(t)</th><th class="n">Variación</th></tr></thead><tbody>
+ ${x.map(k => `<tr><td class="n">${k}</td><td class="n">${fmt2(vig[k] || 0)}</td><td class="n">${fmt0(F[k])}</td><td class="n">${fmt0(Sv[k])}</td><td class="n">${fmt0(Pr[k])}</td><td class="n">${fmt0(R[k])}</td><td class="n">${k ? fmt0(R[k]-R[k-1]) : "—"}</td></tr>`).join("")}
+ </tbody></table></div><p class="note">R(t) = Σ<sub>c</sub> ₜp · ₍ᵧ₊ₜ₎Vⁱ<sub>c</sub>. Comprobación de recurrencia: R(t−1) = Σ vᵗ⁻ᵗ'·flujos del año t + v·R(t) (por grupos de tipo de interés). Con la variable B el run-off sigue siendo el de L.</p>`, false, `${H + 1} filas`)}
+</div>`;
+};
+AFTER.runoff = () => { const s = $("f-hr"); if (s) s.onchange = () => { S.ui.hRun = +s.value; render(); }; };
+
+/* ---------- 7 · Riesgo */
+VIEWS.riesgo = () => {
+  if (!S.res) return sinDatos();
+  const a = ACT(), p = P(), mc = S.mc && S.mc.v === p.v ? S.mc : null;
+  if (S.ui.umbral == null || !isFinite(S.ui.umbral)) S.ui.umbral = Math.round(a.E + 2*a.sd);
+  const u = S.ui.umbral, zU = (u - a.E)/a.sd, pN = 1 - normCdf(zU), pMC = mc ? mc.sorted.filter(x => x > u).length/mc.n : null;
+  const alfas = [0.9, 0.95, 0.99, 0.995, 0.999];
+  const mcQ = al => { if (!mc) return null; const k = Math.min(mc.n-1, Math.ceil(al*mc.n)-1); const varv = mc.sorted[k]; let s = 0, n = 0; for (let j = k; j < mc.n; j++){ s += mc.sorted[j]; n++; } return {VaR: varv, TVaR: s/n}; };
+  const z = normPpf(p.alfa);
+  return `
+<div class="grid g2">
+ <div class="panel"><h2>¿Con qué probabilidad basta un importe? ${ayuda("exceso")}</h2>
+  <div class="ctl"><label>Importe disponible u (€)<input id="f-u" type="number" step="1000" value="${Math.round(u)}" style="width:14em"></label></div>
+  <div class="kv" style="margin-top:10px"><div><span>z = (u − E)/σ</span><span>${fmt4(zU)}</span></div>
+   <div><span>P(O ≤ u) normal</span><span><b>${fmt4(1-pN)}</b></span></div><div><span>P(O &gt; u) normal</span><span>${fmt4(pN)}</span></div>
+   <div><span>P(O &gt; u) Monte Carlo</span><span>${pMC == null ? "— (ejecuta la pestaña 8)" : fmt4(pMC)}</span></div></div>
+  ${mas("De dónde sale esta pregunta", `<p class="note">Es la pregunta del ejemplo de las tres subcarteras (dosier, cap. 2.4): si alguien asume las obligaciones a cambio de u, el riesgo de quedarse corto es P(O &gt; u).</p>`)}
+ </div>
+ <div class="panel"><h2>Esperanza + SCR al ${pct(p.alfa,1)} ${ayuda("scr")}</h2>
+  ${chartDensidad({E: a.E, sd: a.sd, W: 620, H: 200, shade: [a.E + z*a.sd, a.E + 4.2*a.sd], marks: [{x: a.E, label: "E[O]"}, {x: a.E + z*a.sd, label: "VaR", cls: "s-death", dash: "4 3"}]})}
+  <div class="formula">VaR = E[O] + SCR = ${eur(a.E)} + ${eur(z*a.sd)} = ${eur(a.E + z*a.sd)}</div>
+ </div>
+</div>
+<div class="panel"><h2>VaR ${ayuda("var")}, TVaR ${ayuda("tvar")} y SCR = VaR − E[O]</h2>
+ <div class="tablewrap"><table><thead><tr><th>Nivel</th><th class="n">VaR normal</th><th class="n">SCR normal</th><th class="n">TVaR normal</th><th class="n">VaR Normal Power</th><th class="n">SCR NP</th><th class="n">VaR MC</th><th class="n">SCR MC</th><th class="n">TVaR MC</th></tr></thead><tbody>
+ ${alfas.map(al => { const z = normPpf(al), vn = a.E + z*a.sd, tv = a.E + a.sd*normPdf(z)/(1-al), np = a.E + a.sd*(z + a.g1/6*(z*z-1)), m = mcQ(al);
+  return `<tr ${al === p.alfa ? 'style="font-weight:600"' : ""}><td class="nw">${pct(al,1)}</td><td class="n">${eur(vn)}</td><td class="n">${eur(vn-a.E)}</td><td class="n">${eur(tv)}</td><td class="n">${eur(np)}</td><td class="n">${eur(np-a.E)}</td>
+  <td class="n">${m ? eur(m.VaR) : "—"}</td><td class="n">${m ? eur(m.VaR-a.E) : "—"}</td><td class="n">${m ? eur(m.TVaR) : "—"}</td></tr>`; }).join("")}
+ </tbody></table></div>
+ ${mas("Alcance de este SCR", `<p class="note">Horizonte: toda la vida de la cartera (valor actual de todos los flujos). Recoge la fluctuación aleatoria de la mortalidad, no el riesgo de nivel o tendencia ni el de tipos, que están en Escenarios (dosier, cap. 9).</p>`)}
+</div>`;
+};
+AFTER.riesgo = () => { const i = $("f-u"); if (i) i.onchange = () => { S.ui.umbral = parseFloat(i.value); render(); }; };
+
+/* ---------- 8 · Monte Carlo */
+async function ejecutarMC(){
+  const n = Math.max(100, Math.min(100000, parseInt($("mc-n").value) || 5000)), seed = parseInt($("mc-s").value) || 2026, v = P().v;
+  const pers = S.res.personasV, rnd = mulberry32(seed), tot = new Float64Array(n), muertes = new Int32Array(n);
+  const bt = $("mc-run"); bt.disabled = true; const pb = $("mc-pb");
+  const t0 = performance.now(), lote = Math.max(1, Math.floor(400000/Math.max(1, pers.length)));
+  for (let s = 0; s < n; s++){
+    let O = 0, d = 0;
+    for (const p of pers){
+      const U = rnd();
+      for (let q = 0; q < p.tabs.length; q++){
+        const tb = p.tabs[q], F = tb.Fann; let lo = 0, hi = F.length - 1;
+        while (lo < hi){ const mid = (lo + hi) >> 1; if (F[mid] >= U) hi = mid; else lo = mid + 1; }
+        const Fp = lo ? F[lo-1] : 0, den = F[lo] - Fp, r = den > 0 ? (U - Fp)/den : 0;
+        const j = lo*tb.g + Math.min(tb.g-1, Math.floor(r*tb.g));
+        O += (v === "B" ? tb.SB : tb.SL)[j];
+        if (q === 0 && lo === 0) d++;
+      }
+    }
+    tot[s] = O; muertes[s] = d;
+    if (s % lote === lote - 1){ pb.style.width = (100*(s+1)/n) + "%"; await sleep(); }
+  }
+  const sorted = Float64Array.from(tot).sort();
+  let m = 0; for (const x of tot) m += x; m /= n; let s2 = 0, s3 = 0; for (const x of tot){ s2 += (x-m)**2; s3 += (x-m)**3; }
+  const sd = Math.sqrt(s2/(n-1)), g1 = (s3/n)/Math.pow(s2/n, 1.5);
+  const ord = [...tot.keys()].sort((a, b) => tot[a] - tot[b]);
+  S.mc = {n, seed, v, tot, muertes, sorted, mean: m, sd, g1, ord, secs: (performance.now()-t0)/1000};
+  aviso(`Monte Carlo · ${fmt0(n)} escenarios en ${fmt2(S.mc.secs)} s`);
+  render();
+}
+VIEWS.montecarlo = () => {
+  if (!S.res) return sinDatos();
+  const a = ACT(), p = P(), mc = S.mc && S.mc.v === p.v ? S.mc : null;
+  let eq1 = 0; for (const pp of S.res.personasV){ const F = pp.tabs[0].Fann; eq1 += F[0]; }
+  let body = "";
+  if (mc){
+    const nb = 50, lo = mc.sorted[0], hi = mc.sorted[mc.n-1] + 1e-9, counts = new Array(nb).fill(0);
+    for (const x of mc.tot) counts[Math.min(nb-1, Math.floor((x-lo)/(hi-lo)*nb))]++;
+    const se = mc.sd/Math.sqrt(mc.n), zst = (mc.mean - a.E)/se;
+    const qd = al => { const k = Math.min(mc.n-1, Math.ceil(al*mc.n)-1), h = 1.96*Math.sqrt(mc.n*al*(1-al)); return [mc.sorted[k], mc.sorted[Math.max(0, Math.floor(al*mc.n - h)-1)], mc.sorted[Math.min(mc.n-1, Math.ceil(al*mc.n + h)-1)]]; };
+    const rep = [["Mejor (mínimo)", 0], ["Percentil 5", Math.floor(0.05*mc.n)], ["Mediana", Math.floor(0.5*mc.n)], ["Percentil 95", Math.floor(0.95*mc.n)], ["Percentil 99,5", Math.min(mc.n-1, Math.ceil(0.995*mc.n)-1)], ["Peor (máximo)", mc.n-1]];
+    const mmin = Math.min(...mc.muertes), mmax = Math.max(...mc.muertes), dc = new Array(mmax-mmin+1).fill(0); for (const d of mc.muertes) dc[d-mmin]++;
+    const [cl] = Math.abs(zst) < 3 ? ["ok"] : ["err"];
+    body = `
+<div class="panel"><h2>Distribución simulada frente a la normal</h2>
+ ${chartDensidad({E: a.E, sd: a.sd, W: 760, H: 230, hist: {lo, hi, counts, n: mc.n}, marks: [{x: a.E, label: "E[O] exacta"}, {x: qd(p.alfa)[0], label: `VaR MC ${pct(p.alfa,1)}`, cls: "s-death", dash: "4 3"}]})}
+ <p class="muted">${fmt0(mc.n)} escenarios · semilla ${mc.seed} · ${fmt2(mc.secs)} s. Barras: histograma de los escenarios. Línea: normal con los momentos exactos.</p>
+</div>
+<div class="grid g2">
+ <div class="panel"><h2>Contraste con el cálculo exacto ${ayuda("error_mc")}</h2>
+  <div class="tablewrap"><table><thead><tr><th></th><th class="n">Exacto</th><th class="n">Monte Carlo</th></tr></thead><tbody>
+   <tr><td>Media</td><td class="n">${eur(a.E)}</td><td class="n">${eur(mc.mean)}</td></tr><tr><td>Desviación típica</td><td class="n">${eur(a.sd)}</td><td class="n">${eur(mc.sd)}</td></tr>
+   <tr><td>Asimetría γ₁</td><td class="n">${fmt4(a.g1)}</td><td class="n">${fmt4(mc.g1)}</td></tr>
+   <tr><td>Fallecimientos esperados el 1.er año</td><td class="n">${fmt2(eq1)}</td><td class="n">${fmt2(mc.muertes.reduce((s, x) => s + x, 0)/mc.n)}</td></tr></tbody></table></div>
+  <div class="sema" style="margin-top:8px"><span class="badge ${cl}">z = ${fmt2(zst)}</span><span>(media MC − E exacta)/error estándar. Entre −3 y 3: el simulador y el cálculo exacto coinciden. Error estándar de la media: ${eur(se)}.</span></div>
+ </div>
+ <div class="panel"><h2>Cuantiles simulados (IC 95 %)</h2><div class="tablewrap"><table><thead><tr><th>Nivel</th><th class="n">VaR MC</th><th class="n">Intervalo 95 %</th><th class="n">VaR normal</th></tr></thead><tbody>
+  ${[0.5, 0.9, 0.95, 0.99, 0.995].map(al => { const [q, l, h] = qd(al); return `<tr><td class="nw">${pct(al,1)}</td><td class="n">${eur(q)}</td><td class="n">${eur(l)} – ${eur(h)}</td><td class="n">${eur(a.E + normPpf(al)*a.sd)}</td></tr>`; }).join("")}
+  </tbody></table></div>${mas("Cómo se calcula el intervalo", `<p class="note">Intervalo por estadísticos de orden: posiciones Nα ± 1,96√(Nα(1−α)). Con pocos escenarios en la cola, el VaR al 99,5 % es inestable.</p>`)}</div>
+</div>
+<div class="panel"><h2>Qué ha pasado en los escenarios</h2>
+ ${mas("Escenarios representativos", `<div class="tablewrap"><table><thead><tr><th>Escenario</th><th class="n">n.º</th><th class="n">Fallecimientos 1.er año</th><th class="n">Obligación</th><th class="n">− E[O]</th></tr></thead><tbody>
+  ${rep.map(([n, k]) => { const s = mc.ord[k]; return `<tr><td>${n}</td><td class="n">${s+1}</td><td class="n">${mc.muertes[s]}</td><td class="n">${eur(mc.tot[s])}</td><td class="n">${eur(mc.tot[s]-a.E)}</td></tr>`; }).join("")}
+  </tbody></table></div>`, true, "mejor, percentiles y peor")}
+ ${mas("Fallecimientos simulados en el primer año", `${chartBarras({labels: dc.map((_, k) => String(k+mmin)), pos: [{name: "Escenarios", cls: "f-death", v: dc}], H: 200, ylab: "fallecimientos simulados en el año 1", fmtv: fmt0})}
+  <p class="note">Esperados: Σ q<sub>x'</sub> = ${fmt2(eq1)}. Cada escenario genera un año (y mes) de fallecimiento por persona.</p>`, false, `esperados ${fmt2(eq1)}`)}
+</div>`;
+  }
+  const opciones = [...S.res.personasV].sort((x, y) => (p.v === "B" ? y.varB - x.varB : y.varL - x.varL)).slice(0, 150);
+  return `
+<div class="panel"><h2>Simulación de Monte Carlo ${ayuda("montecarlo")} · transformada inversa ${ayuda("inversa")}</h2>
+ <p class="muted" style="font-size:.86rem">En cada escenario, cada persona recibe un año (y mes) de fallecimiento simulado y se suma lo que valen sus contratos.</p>
+ ${mas("Detalle del algoritmo", `<p class="note">Para cada escenario y cada persona se genera U ~ U(0,1) y su año de fallecimiento k = min{k : F(k) ≥ U}; dentro del año, el mes sale de la misma U (fallecimientos uniformes). Si la persona tiene contratos con tablas distintas, todas usan la misma U. Generador mulberry32 con semilla ${ayuda("semilla")}.</p>`)}
+ <div class="ctl"><label>Escenarios<input id="mc-n" type="number" value="${mc ? mc.n : 5000}" min="100" max="100000" step="1000"></label>
+ <label>Semilla<input id="mc-s" type="number" value="${mc ? mc.seed : 2026}"></label><button class="btn" id="mc-run">Simular ${fmt0(S.res.personasV.length)} vidas por escenario</button></div>
+ <div class="progress" style="margin-top:10px"><div id="mc-pb" style="width:${mc ? 100 : 0}%"></div></div>
+</div>
+${body}
+<div class="panel">${mas("El método inverso, persona a persona", `
+ <div class="ctl"><label>Persona (las 150 de mayor varianza)<select id="inv-p">${opciones.map(o => `<option>${esc(o.pid)}</option>`).join("")}</select></label><button class="btn sec" id="inv-u">Generar otra U</button></div>
+ <div id="inv-out"></div>`, false, "ilustración gráfica")}
+</div>`;
+};
+let invRnd = mulberry32(7);
+function dibujarInverso(){
+  const sel = $("inv-p"); if (!sel) return;
+  const pp = S.res.personasV.find(o => o.pid === sel.value); if (!pp) return;
+  const tb = pp.tabs[0], F = tb.Fann, U = invRnd();
+  let k = 0; while (F[k] < U) k++;
+  const H = Math.min(F.length, Math.max(k + 10, 40)), W = 760, Hh = 240, m = {l: 50, r: 14, t: 12, b: 34};
+  const f = frame(W, Hh, m, [0, H], [0, 1], v => fmt0(v), v => nf(1).format(v), "años desde la valoración (k)");
+  let s = f.s, d = `M${f.X(0)},${f.Y(0)}`;
+  for (let j = 0; j < H; j++){ d += `L${f.X(j)},${f.Y(F[j])}L${f.X(j+1)},${f.Y(F[j])}`; }
+  s += `<path d="${d}" fill="none" class="s-acc" stroke-width="2"/><line x1="${m.l}" x2="${f.X(k)}" y1="${f.Y(U)}" y2="${f.Y(U)}" class="s-death" stroke-dasharray="4 3"/>
+   <line x1="${f.X(k)}" x2="${f.X(k)}" y1="${f.Y(U)}" y2="${Hh-m.b}" class="s-death" stroke-dasharray="4 3"/><circle cx="${f.X(k)}" cy="${f.Y(U)}" r="4" class="f-death"/>
+   <text x="${Math.min(f.X(k)+10, W-330)}" y="${Math.max(f.Y(U)-14, 26)}" class="t-ink">U = ${fmt4(U)} → k = ${k} (fallece con ${pp.xv + k} años)</text>`;
+  const val = (P().v === "B" ? tb.SB : tb.SL)[k*tb.g];
+  $("inv-out").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Función de distribución y U simulada">${s}</svg>
+   <p class="note">F(k) = P(K ≤ k) de ${esc(pp.pid)} (${pp.sexo === "H" ? "hombre" : "mujer"}, ${pp.xv} años, tabla ${esc(tb.tb)}). Valor de sus contratos en ese escenario (inicio del año k): <b>${eur2(val)}</b>.</p>`;
+}
+AFTER.montecarlo = () => {
+  const b = $("mc-run"); if (b) b.onclick = () => ejecutarMC();
+  const s = $("inv-p"); if (s){ s.onchange = dibujarInverso; $("inv-u").onclick = dibujarInverso; dibujarInverso(); }
+};
+
+/* ---------- 9 · Escenarios */
+const ESCENARIOS = [["Interés −100 pb", {di: -0.01}], ["Interés −50 pb", {di: -0.005}], ["Interés +50 pb", {di: 0.005}], ["Interés +100 pb", {di: 0.01}],
+  ["Mortalidad +10 %", {esc: {qmult: 1.10}}], ["Mortalidad −10 %", {esc: {qmult: 0.90}}], ["SII · Mortalidad +15 %", {esc: {qmult: 1.15}}],
+  ["SII · Longevidad −20 %", {esc: {qmult: 0.80}}], ["SII · Gastos +10 % e inflación +1 pp", {gm: 1.10, esc: {ginf: 0.01}}],
+  ["SII · Catastrófico +1,5 ‰ el 1.er año", {esc: {qadd1: 0.0015}}], ["Bases de 1.er orden", {base: "1er"}], ["Bases de 2.º orden", {base: "2o"}]];
+const CORR = {"mort|long": -0.25, "mort|gast": 0.25, "mort|cat": 0.25, "long|gast": 0.25, "long|cat": 0, "gast|cat": 0.25};
+async function ejecutarEsc(custom){
+  const p = P(), cs = S.val.val, base = S.res, out = S.esc && !custom ? S.esc : {filas: [], custom: null};
+  const lista = custom ? [["Personalizado", custom]] : ESCENARIOS;
+  const pb = $("esc-pb");
+  for (let k = 0; k < lista.length; k++){
+    const [n, o] = lista[k];
+    setEstado(`Escenario ${k+1} de ${lista.length}: ${n}…`, true); await sleep();
+    const r = await valorar(cs, {base: o.base === "1er" || o.base === "2o" ? o.base : p.base, esc: o.esc, di: o.di, gm: o.gm, primas: base.primas,
+      progreso: f => { if (pb) pb.style.width = (100*(k+f)/lista.length) + "%"; }});
+    let dpos = 0; const vB = p.v === "B";
+    for (const c of cs){ const d = (vB ? r.R.EBm[c.idx] - base.R.EBm[c.idx] : r.R.EL[c.idx] - base.R.EL[c.idx]); if (d > 0) dpos += d; }
+    const fila = {n, E: vB ? r.B.E : r.L.E, sd: vB ? r.B.sd : r.L.sd, dpos, v: p.v};
+    if (custom) out.custom = fila; else out.filas.push(fila);
+    if (pb) pb.style.width = (100*(k+1)/lista.length) + "%";
+  }
+  setEstado("Escenarios calculados", false);
+  aviso(custom ? "Escenario personalizado calculado" : `${lista.length} escenarios calculados`);
+  S.esc = out; render();
+}
+VIEWS.escenarios = () => {
+  if (!S.res) return sinDatos();
+  const a = ACT(), p = P(), z = normPpf(p.alfa), E = S.esc && S.esc.filas.length && S.esc.filas[0].v === p.v ? S.esc : null;
+  let tabla = "", scr = "";
+  if (E){
+    const filas = [...E.filas, ...(E.custom ? [E.custom] : [])];
+    tabla = `<div class="panel"><h2>Resultados (primas congeladas) ${ayuda("escenarios")}</h2>
+     ${chartTornado(filas.map(f => ({label: f.n, d: f.E - a.E})))}
+     ${mas("Tabla de resultados por escenario", `<div class="tablewrap"><table><thead><tr><th>Escenario</th><th class="n">E[O]</th><th class="n">ΔE[O]</th><th class="n">ΔE %</th><th class="n">σ</th><th class="n">VaR normal ${pct(p.alfa,1)}</th><th class="n">Σ max(0, ΔE[L<sub>c</sub>])</th></tr></thead><tbody>
+     <tr><td><b>Central</b></td><td class="n">${eur(a.E)}</td><td class="n">—</td><td class="n">—</td><td class="n">${eur(a.sd)}</td><td class="n">${eur(a.E + z*a.sd)}</td><td class="n">—</td></tr>
+     ${filas.map(f => `<tr><td>${esc(f.n)}</td><td class="n">${eur(f.E)}</td><td class="n">${eur(f.E-a.E)}</td><td class="n">${pct((f.E-a.E)/a.E, 2)}</td><td class="n">${eur(f.sd)}</td><td class="n">${eur(f.E + z*f.sd)}</td><td class="n">${eur(f.dpos)}</td></tr>`).join("")}
+     </tbody></table></div>`, true, `${filas.length} escenarios`)}</div>`;
+    const g = n => E.filas.find(f => f.n === n);
+    const sub = {mort: g("SII · Mortalidad +15 %").dpos, long: g("SII · Longevidad −20 %").dpos, gast: Math.max(0, g("SII · Gastos +10 % e inflación +1 pp").E - a.E), cat: Math.max(0, g("SII · Catastrófico +1,5 ‰ el 1.er año").E - a.E)};
+    let s2 = 0; const ks = Object.keys(sub); for (const x of ks) for (const y of ks){ const rho = x === y ? 1 : (CORR[x+"|"+y] ?? CORR[y+"|"+x] ?? 0); s2 += rho*sub[x]*sub[y]; }
+    const tot = Math.sqrt(s2), suma = ks.reduce((s, k) => s + sub[k], 0);
+    scr = `<div class="panel"><h2>SCR de vida simplificado (estilo fórmula estándar) ${ayuda("scr_vida")}</h2>
+     <div class="kv"><div><span>Mortalidad (Σ ΔE<sub>c</sub> &gt; 0 con q·1,15) ${ayuda("sii_poliza")}</span><span>${eur(sub.mort)}</span></div><div><span>Longevidad (Σ ΔE<sub>c</sub> &gt; 0 con q·0,80)</span><span>${eur(sub.long)}</span></div>
+     <div><span>Gastos (+10 % e inflación +1 pp)</span><span>${eur(sub.gast)}</span></div><div><span>Catastrófico (+1,5 ‰ el 1.er año) ${ayuda("catastrofico")}</span><span>${eur(sub.cat)}</span></div>
+     <div><span>Suma sin diversificar</span><span>${eur(suma)}</span></div><div><span><b>SCR vida agregado</b></span><span><b>${eur(tot)}</b></span></div>
+     <div><span>SCR de volatilidad (pestaña 7, normal)</span><span>${eur(z*a.sd)}</span></div></div>
+     ${mas("Agregación y simplificaciones", `<p class="note">Matriz de correlaciones del art. 136 del Reglamento Delegado (UE) 2015/35 (mort–long −0,25; mort–gast, mort–cat, long–gast y gast–cat 0,25; long–cat 0). Simplificado: tipo técnico, sin margen de riesgo, sin caídas (dosier, cap. 11).</p>`)}</div>`;
+  }
+  return `
+<div class="panel"><h2>Escenarios y sensibilidad ${ayuda("escenarios")}</h2>
+ <p class="muted" style="font-size:.86rem">Cada escenario vuelve a valorar toda la cartera con las bases modificadas; las primas no cambian porque son contractuales.</p>
+ <div class="btns"><button class="btn" id="esc-run">${E ? "Volver a calcular" : "Calcular los 12 escenarios"}</button></div>
+ <div class="progress" style="margin-top:10px"><div id="esc-pb" style="width:${E ? 100 : 0}%"></div></div>
+</div>
+${tabla}${scr}
+<div class="panel">${mas("Escenario personalizado", `
+ <div class="ctl"><label>Δ interés (pb)<input id="c-di" type="number" value="0" step="10"></label><label>Factor de mortalidad (%)<input id="c-q" type="number" value="100" step="5"></label>
+ <label>Factor de gastos (%)<input id="c-g" type="number" value="100" step="5"></label><label>Inflación de gastos (%)<input id="c-inf" type="number" value="0" step="0.5"></label>
+ <button class="btn sec" id="c-run" ${E ? "" : "disabled"}>Calcular</button></div>
+ ${E ? "" : `<p class="note">Calcula antes los escenarios estándar.</p>`}`, !!(E && E.custom), "Δi, mortalidad y gastos a medida")}
+</div>`;
+};
+AFTER.escenarios = () => {
+  const b = $("esc-run"); if (b) b.onclick = () => ejecutarEsc(null);
+  const c = $("c-run"); if (c) c.onclick = () => ejecutarEsc({di: (+$("c-di").value||0)/10000, esc: {qmult: (+$("c-q").value||100)/100, ginf: (+$("c-inf").value||0)/100}, gm: (+$("c-g").value||100)/100});
+};
+
+/* ---------- Bases técnicas */
+VIEWS.bases = () => {
+  const q = (S.ui.qConc || "").toLowerCase();
+  const grupos = [...new Set(CONCEPTOS.map(c => c.grupo))];
+  const lista = CONCEPTOS.filter(c => !q || (c.nombre + " " + c.breve + " " + c.media).toLowerCase().includes(q));
+  return `
+<div class="panel"><h2>Bases técnicas y reglas</h2>
+ <p>El documento de referencia es el <b>dosier técnico</b> (<span class="mono">DOSIER_TECNICO_Obligaciones_Agregadas.pdf</span>), que recoge cada fórmula, convenio y comprobación, y explica a fondo cada concepto en su capítulo «Guía de conceptos». Resumen:</p>
+ <div class="kv">
+  <div><span>Variable</span><span>yLⁱx = yBx + yGⁱx − yIⁱx</span></div><div><span>Edad y antigüedad</span><span>redondeo a enteros; x = x' − y</span></div>
+  <div><span>Capital de fallecimiento</span><span>final del año</span></div><div><span>Edades no enteras</span><span>UDD (interpolación lineal de lₓ)</span></div>
+  <div><span>PER2020</span><span>q·exp(−λ(año nac. + x − 2012))</span></div><div><span>ω</span><span>120 (PE-80: 100)</span></div>
+  <div><span>Tabla por defecto</span><span>riesgo: PASEM Gen. 2.º · superv.: PER Ind. 2.º</span></div><div><span>Prima vacía</span><span>equivalencia en la emisión, con gastos</span></div>
+  <div><span>Dependencia</span><span>personas independientes; misma U por persona</span></div><div><span>Monte Carlo</span><span>mulberry32 + transformada inversa</span></div>
+ </div>
+ ${mas("Tablas de mortalidad disponibles", `<div class="tablewrap"><table><thead><tr><th>Código</th><th>Tabla</th><th>Familia</th><th>Orden</th><th class="n">ω</th></tr></thead><tbody>
+ ${Object.entries(TINFO).map(([k, v]) => `<tr><td class="mono">${k}</td><td>${esc(v[0])}</td><td>${esc(v[1])}</td><td>${esc(v[2])}</td><td class="n">${omega(k)}</td></tr>`).join("")}</tbody></table></div>`, false, `${Object.keys(TINFO).length} tablas`)}
+ ${mas("Diccionario de datos (campo, exigencia, contenido y regla)", `<div class="tablewrap"><table><thead><tr><th>Campo</th><th>Exigencia</th><th>Contenido</th><th>Regla</th></tr></thead><tbody>
+ ${DICC.map(r => `<tr><td class="mono">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody></table></div>`, false, `${DICC.length} campos`)}
+ ${mas("Reglas de validación", `<div class="tablewrap"><table><thead><tr><th>Código</th><th>Nivel</th><th>Regla</th><th>Efecto</th></tr></thead><tbody>
+ ${REGLAS.map(r => `<tr><td class="mono">${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody></table></div>`, false, `${REGLAS.length} reglas`)}
+</div>
+<div class="panel" id="glosario"><div class="ctl" style="justify-content:space-between"><h2>Conceptos clave</h2>
+ <label>Buscar concepto<input id="f-conc" value="${esc(S.ui.qConc || "")}" placeholder="VaR, Euler, Berry…"></label></div>
+ <p class="muted" style="font-size:.86rem">Explicación intermedia de cada concepto. La versión breve aparece en su apartado con el botón «?»; la completa, con ejemplos y dudas frecuentes, en el dosier.</p>
+ ${grupos.map(gr => { const cs = lista.filter(c => c.grupo === gr); return cs.length ? `<h3>${esc(gr)}</h3><div class="conc-grid">${cs.map(c => `
+  <article class="conc" id="c-${c.id}"><div class="term">${esc(c.nombre)}${c.apartado ? `<span class="where">${esc(c.apartado)}</span>` : ""}</div>
+   <p class="br">${esc(c.breve)}</p><p>${c.media}</p></article>`).join("")}</div>` : ""; }).join("") || `<p class="muted">Ningún concepto coincide con la búsqueda.</p>`}
+</div>`;
+};
+AFTER.bases = () => {
+  const q = $("f-conc"); if (q) q.oninput = () => { S.ui.qConc = q.value; const pos = q.selectionStart; render(); const n = $("f-conc"); n.focus(); n.setSelectionRange(pos, pos); };
+  if (S.ui.irA){ const el = $("c-" + S.ui.irA); S.ui.irA = null; if (el){ el.scrollIntoView({block: "center"}); el.classList.add("flash"); } }
+};
+
+/* ============================================================== ARRANQUE */
+$("p-base").innerHTML = `<option value="contrato">Según contrato</option><option value="2o">Forzar 2.º orden</option><option value="1er">Forzar 1.er orden</option>` +
+  Object.entries(TINFO).map(([k, v]) => `<option value="${k}">Toda la cartera: ${esc(v[0])}</option>`).join("");
+let tRecalc = null;
+for (const id of ["p-fval","p-ig","p-base"]) $(id).addEventListener("change", () => { clearTimeout(tRecalc); tRecalc = setTimeout(recalcular, 150); });
+for (const id of ["p-var","p-alfa"]) $(id).addEventListener("change", () => { S.ui.umbral = null; S.animar = true; render(); });
+$("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; S.ui.tab = b.dataset.tab; try { history.replaceState(null, "", "#" + S.ui.tab); } catch (_) {} render();
+  if (e.detail === 0) $("main").focus({preventScroll: true});
+  else if (window.innerWidth < 860) $("main").scrollIntoView({block: "start"}); });
+$("dlg-close").onclick = () => $("dlg").close();
+document.documentElement.lang = "es";
+const cerrarAyudas = () => document.querySelectorAll(".ayuda.abierta").forEach(x => x.classList.remove("abierta"));
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; cerrarAyudas();
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest(".ayuda")) document.activeElement.blur(); });
+/* En pantallas táctiles no hay «pasar el ratón»: un toque abre la ayuda y otro (o tocar fuera) la cierra */
+document.addEventListener("click", e => {
+  const a = e.target.closest(".ayuda");
+  if (a && !e.target.closest(".tipbox")){ const ab = a.classList.contains("abierta"); cerrarAyudas(); if (!ab) a.classList.add("abierta"); else a.blur(); e.preventDefault(); return; }
+  if (!a) cerrarAyudas();
+});
+$("skip").addEventListener("click", e => { e.preventDefault(); $("main").focus(); });
+const TAMS = ["100%", "112.5%", "125%"];
+function ponTam(k){ document.documentElement.style.fontSize = TAMS[k];
+  document.querySelectorAll("[data-tam]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.tam === k)));
+  try { localStorage.setItem("oa-tam", String(k)); } catch (_) {} }
+document.querySelectorAll("[data-tam]").forEach(b => b.onclick = () => ponTam(+b.dataset.tam));
+let tam0 = 0; try { tam0 = +(localStorage.getItem("oa-tam") || 0) || 0; } catch (_) {}
+ponTam(Math.min(2, Math.max(0, tam0)));
+/* Lectura interactiva de los gráficos (ratón y dedo) */
+document.addEventListener("pointermove", hoverMove);
+document.addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest("svg[data-hover]")) hoverMove(e); else ocultarHover(); });
+document.addEventListener("pointerout", e => { const s = e.target.closest && e.target.closest("svg[data-hover]");
+  if (s && e.pointerType === "mouse" && !(e.relatedTarget && s.contains(e.relatedTarget))) ocultarHover(); });
+window.addEventListener("scroll", () => { if (chartTip && !chartTip.hidden) ocultarHover(); }, {passive: true, capture: true});
+document.querySelectorAll("[data-ayuda]").forEach(s => { s.outerHTML = ayuda(s.dataset.ayuda); });
+if (window.innerWidth < 860) $("bases-box").removeAttribute("open");   // en móvil, las bases empiezan plegadas
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-concepto]"); if (!a) return;
+  e.preventDefault(); const dl = $("dlg"); if (dl.open) dl.close();
+  S.ui.tab = "bases"; S.ui.qConc = ""; S.ui.irA = a.dataset.concepto;
+  try { history.replaceState(null, "", "#bases"); } catch (_) {} render();
+});
+const h0 = (location.hash || "").slice(1); if (TABS.some(t => t[0] === h0)) S.ui.tab = h0;
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.some(t => t[0] === h) && h !== S.ui.tab){ S.ui.tab = h; render(); } });
+$("verif").addEventListener("click", abrirVerificacion);
+window.OA = {S, valorar, validar, parseCSV, parseFecha, cargarTexto};   // para la auditoría desde la consola
+cargarMuestra("03_cartera_pequena.csv", true);
+</script>
+</body>
+</html>
